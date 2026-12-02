@@ -19,7 +19,7 @@ One visit to a page in a browser that the Collector actually saw: a full page lo
 _Avoid_: hit, pageload, event
 
 **Beacon**:
-One message from the Collector to the ingest endpoint, carrying some or all of a Page View's data. A Page View can send several Beacons, and a later value for a Metric replaces an earlier one.
+One message from the Collector to the ingest endpoint, carrying all of a Page View's data known so far. A Page View can send several Beacons, and the latest one replaces the earlier ones.
 _Avoid_: event, ping, request
 
 **Navigation Type**:
@@ -37,11 +37,11 @@ _Avoid_: visit, user
 The share of Sessions on a Site whose Page Views are collected. It is recorded on each Page View so counts can be scaled back up. Sampling keeps or drops whole Sessions.
 
 **Page Label**:
-A name for a group of URLs that work the same way, such as "Product detail". The page sets it explicitly or a Label Rule assigns it. The URL path is kept as well, so a Page View can be relabelled when the rules change.
+A name for a group of URLs that work the same way, such as "Product detail". A label the page sets itself always wins. Otherwise a Label Rule assigns it, and when the rules change, past Page Views are relabelled too.
 _Avoid_: page group, page type, template
 
 **Label Rule**:
-A URL pattern that assigns a Page Label. Label Rules are checked in order and the first match wins.
+A pattern on hostname and path that assigns a Page Label. Label Rules are checked in order and the first match wins.
 
 ### What gets measured
 
