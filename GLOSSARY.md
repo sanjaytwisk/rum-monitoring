@@ -30,11 +30,11 @@ A Page View whose Navigation Type is full load, reload or back/forward. Charts d
 _Avoid_: page load (ambiguous)
 
 **Session**:
-Page Views from one browser that are linked together, ending after 30 minutes of inactivity. A Session doesn't identify a person.
+Page Views from one browser that are linked together, ending after 30 minutes of inactivity. A Page View only belongs to a Session if the visitor consented. A Session doesn't identify a person. Signing in to the dashboard is a sign-in, never a Session.
 _Avoid_: visit, user
 
 **Sampling Rate**:
-The share of Sessions on a Site whose Page Views are collected. It is recorded on each Page View so counts can be scaled back up. Sampling keeps or drops whole Sessions.
+The share of a Site's Page Views that are collected. It is recorded on each Page View so counts can be scaled back up. Sampling keeps or drops whole Sessions when there is a Session, otherwise each Page View on its own.
 
 **Page Label**:
 A name for a group of URLs that work the same way, such as "Product detail". A label the page sets itself always wins. Otherwise a Label Rule assigns it, and when the rules change, past Page Views are relabelled too.
@@ -104,3 +104,12 @@ _Avoid_: threshold (for the whole concept), monitor, SLO
 **Alert**:
 A notification sent when a Budget changes state.
 _Avoid_: notification, alarm
+
+### Access
+
+**User**:
+A person who can sign in to the dashboard. Every User has a Role and can see every Site.
+_Avoid_: account, member (for the person)
+
+**Role**:
+What a User may change. An Admin manages Users, Sites, Label Rules, Field Definitions and retention. A Member creates Dashboards, Segments and Budgets.
