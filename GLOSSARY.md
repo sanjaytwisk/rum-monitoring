@@ -7,7 +7,7 @@ A self-hosted real user monitoring (RUM) tool. It collects performance data from
 ### Collection
 
 **Site**:
-A website being monitored, on one or more hostnames. Its Page Views are collected under its own key and kept separate from every other Site's.
+A website being monitored, on one or more hostnames. Its Page Views are collected under its own key and kept separate from every other Site's. It has a time zone, which sets where its days and weeks start for everyone who views it.
 _Avoid_: project, app, domain, property
 
 **Collector**:
@@ -82,8 +82,12 @@ A set of Filters that picks out a group of Page Views. It can be saved and named
 _Avoid_: cohort, audience
 
 **Period**:
-A time range.
+A time range, either relative to now ("last 7 days") or between two fixed dates. Saved Periods are relative unless chosen otherwise.
 _Avoid_: date range, window
+
+**Interval**:
+The length of one time step in a time series Chart, such as an hour or a day. It is picked from the Period's length unless the Chart sets one.
+_Avoid_: granularity, bucket, resolution
 
 **Comparison**:
 The same Chart evaluated side by side for two Segments, or for two Periods, always showing sample sizes.
