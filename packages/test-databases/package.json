@@ -1,0 +1,21 @@
+{
+  "name": "@rum/test-databases",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "oxlint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@testcontainers/clickhouse": "12.2.2",
+    "@testcontainers/postgresql": "12.2.2"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "vitest": "5.1.2"
+  }
+}

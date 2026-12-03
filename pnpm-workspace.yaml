@@ -1,3 +1,9 @@
 packages:
   - apps/*
   - packages/*
+# Optional native speed-ups pulled in by Testcontainers' ssh2/gRPC deps; the
+# pure-JS fallbacks are enough for tests, so their install scripts never run.
+allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
