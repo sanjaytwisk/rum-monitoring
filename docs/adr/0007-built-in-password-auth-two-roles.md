@@ -12,6 +12,13 @@ A self-hosted install has to work without an identity provider or SMTP. So Users
 - **Signing in to the dashboard is called a sign-in**, in code too, so it never clashes with the visitor Session.
 - **There are no API tokens for reading data in v1.** Site keys can only write Beacons, and an Admin can rotate them. Authentication is designed so tokens can be added later, for example for Budget checks in CI.
 
+## Amended: OIDC and email are optional v1 features
+
+Production use needs OIDC and emailed invites, so both ship in v1 (epic M4 Sites & access) instead of later. Each stays **optional per install**: with neither configured, an install still runs on password sign-in and hand-passed links, as above.
+
+- **OIDC**: one generic provider per install, configured in `.env` (discovery URL, client id and secret). It signs in a User who already exists or was invited, matched by email address; it never creates accounts by itself. An Admin can turn off password sign-in for everyone; the CLI still works as the way back in.
+- **Email**: SMTP settings in `.env`, so any provider works. It sends invites, password resets and later Alert notifications. Without SMTP, the links are copied and passed on by hand. Invite links are single-use and expire after 7 days.
+
 ## Considered options
 
 - **OIDC only**: every install would need an identity provider before anyone could sign in.
