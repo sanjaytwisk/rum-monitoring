@@ -1,3 +1,7 @@
+## Coding conventions
+
+Before writing or changing code, committing, or opening a PR, read `docs/agents/conventions.md`: commits, PRs, file and module layout, seams, types, testing and the Definition of Done.
+
 ## Agent skills
 
 ### Issue tracker
