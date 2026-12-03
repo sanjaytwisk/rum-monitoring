@@ -1,0 +1,14 @@
+{
+  "name": "rum-storage-spike",
+  "private": true,
+  "type": "module",
+  "description": "Storage spike for issue #36: FINAL + quantileDD on the planned Page View table. Not part of the pnpm workspace.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "load": "node src/main.ts load",
+    "bench": "node src/main.ts bench",
+    "all": "node src/main.ts all"
+  }
+}
