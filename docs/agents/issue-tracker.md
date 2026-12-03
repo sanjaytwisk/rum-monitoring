@@ -36,11 +36,11 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 - **Find an issue's item ID**: `gh project item-list 1 --owner @me --format json --jq '.items[] | select(.content.number == <n>) | .id'`
 - **Set a field**: `gh project item-edit --id <item-id> --project-id PVT_kwHOAGbzVc4BtvdW --field-id <field-id> --single-select-option-id <option-id>`, using the IDs below. If an edit fails on an unknown ID, the fields were changed in the UI: refresh with `gh project field-list 1 --owner @me --format json` and update this table.
 
-| Field | Field ID | Options (option ID) |
-| ----- | -------- | ------------------- |
-| Status | `PVTSSF_lAHOAGbzVc4BtvdWzhr3aMY` | Backlog (`f75ad846`), Ready (`61e4505c`), In progress (`47fc9ee4`), In review (`df73e18b`), Done (`98236657`) |
-| Priority | `PVTSSF_lAHOAGbzVc4BtvdWzhr3ank` | P0 (`79628723`), P1 (`0a877460`), P2 (`da944a9c`) |
-| Size | `PVTSSF_lAHOAGbzVc4BtvdWzhr3ans` | XS (`6c6483d2`), S (`f784b110`), M (`7515a9f1`), L (`817d0097`), XL (`db339eb2`) |
+| Field    | Field ID                         | Options (option ID)                                                                                           |
+| -------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Status   | `PVTSSF_lAHOAGbzVc4BtvdWzhr3aMY` | Backlog (`f75ad846`), Ready (`61e4505c`), In progress (`47fc9ee4`), In review (`df73e18b`), Done (`98236657`) |
+| Priority | `PVTSSF_lAHOAGbzVc4BtvdWzhr3ank` | P0 (`79628723`), P1 (`0a877460`), P2 (`da944a9c`)                                                             |
+| Size     | `PVTSSF_lAHOAGbzVc4BtvdWzhr3ans` | XS (`6c6483d2`), S (`f784b110`), M (`7515a9f1`), L (`817d0097`), XL (`db339eb2`)                              |
 
 - **Status flow**: new issues start in `Backlog`; move to `Ready` when the issue gets `ready-for-agent` or `ready-for-human`; `In progress` on claim; `In review` when a PR is open; `Done` on close.
 - The Project has `Parent issue` / `Sub-issues progress` fields by default. Leave them unused: this repo does not nest issues.
