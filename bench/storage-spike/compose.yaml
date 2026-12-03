@@ -1,0 +1,22 @@
+# ClickHouse for the storage spike only (issue #36). Not the product's compose file.
+# The image is pinned; bump it deliberately and rerun the benchmark.
+name: rum-storage-spike
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:${CLICKHOUSE_VERSION:-26.8.54.12}
+    environment:
+      CLICKHOUSE_USER: bench
+      CLICKHOUSE_PASSWORD: bench
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "0"
+    ports:
+      - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    # Optional caps to emulate a smaller VM on a bigger machine, e.g.
+    # BENCH_CPUS=4 BENCH_MEMORY=16g docker compose up -d
+    cpus: ${BENCH_CPUS:-0}
+    mem_limit: ${BENCH_MEMORY:-0}
+
+volumes:
+  clickhouse-data:
