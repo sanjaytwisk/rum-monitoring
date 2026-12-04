@@ -1,15 +1,8 @@
 import { guarded } from "./guarded.ts";
-import { observePageView } from "./page-view.ts";
-import { sendBeacon } from "./send-beacon.ts";
+import { observePageView } from "./observe-page-view.ts";
 
-export interface InitOptions {
-  /** The Site's key, from `rum site create`. */
-  readonly siteKey: string;
-  /** Where ingest accepts Beacons. */
-  readonly ingestUrl: string;
-}
-
-/** Starts the Collector on this page. Never throws. */
-export const init = guarded(({ siteKey, ingestUrl }: InitOptions): void => {
-  observePageView({ siteKey, send: (body) => sendBeacon(ingestUrl, body) });
-});
+/**
+ * Starts the Collector on this page with the Site key and the ingest URL.
+ * Never throws.
+ */
+export const init = guarded(observePageView);

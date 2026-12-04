@@ -2,7 +2,7 @@ import { build } from "esbuild";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { closeServer, portOf } from "./stub-ingest.ts";
+import { closeServer, listenEphemeral } from "./server.ts";
 
 export interface FixtureSite {
   /** The Site's origin; every path on it serves the fixture page. */
@@ -54,9 +54,8 @@ export const startFixtureSite = async (
   });
   // Another port than the stub ingest's, so Beacons go cross-origin as they
   // do in production.
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
-    origin: `http://127.0.0.1:${portOf(server.address())}`,
+    origin: await listenEphemeral(server),
     close: () => closeServer(server),
   };
 };

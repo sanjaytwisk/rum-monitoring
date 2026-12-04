@@ -27,8 +27,14 @@ const supportedMetrics = (page: Page): Promise<ReadonlyArray<MetricName>> =>
     return supported;
   });
 
+/** The Beacons' bodies, each checked against ingest's Beacon schema. */
 const bodies = (beacons: ReadonlyArray<ReceivedBeacon>) =>
-  beacons.map((beacon) => beacon.body ?? {});
+  beacons.map((beacon) => {
+    if (!beacon.decodes) {
+      throw new Error(`Not a valid Beacon: ${JSON.stringify(beacon.body)}`);
+    }
+    return beacon.body ?? {};
+  });
 
 /** Waits until the newest Beacon carries every one of `metrics`. */
 const latestWith = async (
@@ -184,7 +190,7 @@ test("when sendBeacon refuses a Beacon, fetch sends it as text/plain", async ({
 
   await expect.poll(() => ingest.beacons.length).toBeGreaterThan(0);
   expect(ingest.beacons[0]?.contentType).toBe("text/plain;charset=UTF-8");
-  expect(ingest.beacons[0]?.body).toMatchObject({
+  expect(bodies(ingest.beacons)[0]).toMatchObject({
     siteKey: "fixture-site-key",
     seq: 1,
   });

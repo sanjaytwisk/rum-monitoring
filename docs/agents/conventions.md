@@ -49,6 +49,7 @@ chart-skeleton/
 Use the `codebase-design` skill's vocabulary (module, interface, seam, adapter, depth).
 
 - **All I/O goes through Effect services** (`Context.Tag` + `Layer`): ClickHouse, Postgres, HTTP clients, the clock, randomness, config/env, the file system.
+  - **Except in the Collector.** It runs in visitors' browsers and has to stay small, so it is plain TypeScript with no Effect at runtime and calls browser APIs directly. It takes the Beacon shape from `packages/beacon` with `import type` only, and Playwright tests it at the browser boundary.
 - **Domain logic is pure functions** with no Effect requirements: Label Rule matching, Chart definition compilation, Beacon merging and the like.
 - **A seam exists only where a second adapter does**; a test Layer counts as one. Add the interface when the second adapter arrives.
 - **Prefer deep modules**: few exported functions with a lot of behaviour behind them, over many thin pass-through wrappers.
