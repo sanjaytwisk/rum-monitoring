@@ -221,6 +221,9 @@ importers:
       '@rum/postgres':
         specifier: workspace:*
         version: link:../../packages/postgres
+      '@rum/site':
+        specifier: workspace:*
+        version: link:../../packages/site
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -305,6 +308,16 @@ importers:
       '@effect/sql-pg':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0)
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+
+  packages/site:
+    dependencies:
       effect:
         specifier: 4.2.0
         version: 4.2.0
