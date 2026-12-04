@@ -4,10 +4,11 @@ status: accepted
 
 # Docker Compose on one VM behind Caddy
 
-The supported install is one `compose.yaml` plus an `.env` file on a single Linux VM: `caddy`, `ingest`, `web`, `clickhouse`, `postgres`, a one-shot `migrate` service and a scheduled backup service. This fits the single-node target of about 50M Page Views a month (ADR 0002) at the lowest cost in money and effort. Our own instance runs on a budget EU VM (for example Hetzner Cloud, 4–8 vCPU and 16 GB RAM), which also suits the EU Sites (ADR 0006).
+The supported install is one `compose.yaml` plus an `.env` file on a single Linux VM: `caddy`, `ingest`, `web`, `clickhouse`, `postgres`, a one-shot `migrate` service and a scheduled backup service. This fits the single-node target of about 50M Page Views a month (ADR 0002) at the lowest cost in money and effort. Our own instance runs on a budget EU VM (for example Hetzner Cloud), which also suits the EU Sites (ADR 0006). It is sized for its own traffic, not for that target.
 
 ## Decisions
 
+- **Our own instance starts at 4 vCPU, 8 GB RAM and a 40–80 GB disk**, and moves to a bigger plan as traffic grows. Our traffic is about 3M Page Views a month, sized at 5M for margin. At 5M a month for 13 months on one Site, the storage spike ([bench/storage-spike/RESULTS.md](../../bench/storage-spike/RESULTS.md)) met every latency budget on 4 CPUs: about 95 ms for the 7-day first load and about 1 s for a 90-day Chart. One query peaked at 142 MiB of memory, and Page Views took 3.6 GiB of disk. Resizing a cloud VM is a reboot, and moving to a new VM is a backup and restore, so this is cheap to change.
 - **Caddy** terminates TLS with automatic Let's Encrypt certificates and routes by hostname. The apps only speak plain HTTP on the private Docker network, so anyone with their own proxy can drop Caddy. Only ports 22, 80 and 443 are open on the VM.
 - **One ingest hostname for the whole install** (for example `rum.yourco.com`), called cross-origin; `text/plain` Beacons need no CORS preflight. Site keys and allowed hostnames (ADR 0006) do the gating. Proxying a same-origin path through a Site's own CDN is a docs recipe, not a product feature.
 - **Releases are semver git tags.** GitHub Actions builds the `ingest` and `web` images for each tag and pushes them to GHCR. `compose.yaml` pins `RUM_VERSION` from `.env`, and the ClickHouse and Postgres image versions are pinned too and upgraded deliberately.
@@ -20,6 +21,8 @@ The supported install is one `compose.yaml` plus an `.env` file on a single Linu
 
 ## Considered options
 
+- **4–8 vCPU and 16 GB RAM for our own instance**, as first planned: sized for 50M Page Views a month, ten times our traffic.
+- **2 vCPU and 4 GB RAM**: cheaper, but by the spike's estimate a 90-day Chart takes about 2–3 s, right at its 3 s budget, and ClickHouse would need tuning for low memory from day one.
 - **Kubernetes with a Helm chart**: it brings rolling upgrades and scaling, but you need a cluster to run, and that is real work on its own. It can be added later when the ClickHouse scale-out path needs it, because the apps are plain containers configured by environment variables.
 - **Managed ClickHouse or Postgres**: possible through `.env`, but not what we design or test for.
 - **A first-party ingest subdomain per Site**: every Site would need its own DNS record and certificate, and a self-hosted hostname is unlikely to be on ad-block lists anyway.
