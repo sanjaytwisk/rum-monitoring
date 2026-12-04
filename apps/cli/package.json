@@ -1,0 +1,25 @@
+{
+  "name": "@rum/cli",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "rum": "./src/main.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "oxlint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@rum/clickhouse": "workspace:*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.0",
+    "@rum/test-databases": "workspace:*",
+    "@testcontainers/clickhouse": "12.2.2",
+    "@types/node": "26.6.11",
+    "vitest": "5.1.2"
+  }
+}
