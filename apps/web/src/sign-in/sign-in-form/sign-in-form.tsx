@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { signInFn } from "../sign-in-fn.ts";
 import styles from "./sign-in-form.module.css";
 
-const text = (form: FormData, name: string) => {
+const formText = (form: FormData, name: string) => {
   const value = form.get(name);
   return typeof value === "string" ? value : "";
 };
@@ -14,7 +14,7 @@ const text = (form: FormData, name: string) => {
 export function SignInForm() {
   const router = useRouter();
   const signIn = useServerFn(signInFn);
-  const [wrong, setWrong] = useState(false);
+  const [wrongCredentials, setWrongCredentials] = useState(false);
   const [pending, setPending] = useState(false);
   // Until the page hydrates, a submit would post the form natively; keep the
   // button off until the server function can handle it.
@@ -25,12 +25,15 @@ export function SignInForm() {
     const form = new FormData(event.currentTarget);
     setPending(true);
     const result = await signIn({
-      data: { email: text(form, "email"), password: text(form, "password") },
+      data: {
+        email: formText(form, "email"),
+        password: formText(form, "password"),
+      },
     }).finally(() => setPending(false));
     if (result.signedIn) {
       await router.navigate({ to: "/" });
     } else {
-      setWrong(true);
+      setWrongCredentials(true);
     }
   };
 
@@ -56,7 +59,7 @@ export function SignInForm() {
           autoComplete="current-password"
           required
         />
-        {wrong && (
+        {wrongCredentials && (
           <p role="alert" className={styles.error}>
             Wrong email address or password.
           </p>

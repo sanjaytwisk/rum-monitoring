@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect";
 import { runtime } from "../runtime.ts";
 import { setSignInCookie } from "./sign-in-cookie.ts";
 
-const SignInForm = Schema.Struct({
+const SignInInput = Schema.Struct({
   email: Schema.String,
   password: Schema.RedactedFromValue(Schema.String),
 });
@@ -14,7 +14,7 @@ const SignInForm = Schema.Struct({
  * email give the same answer.
  */
 export const signInFn = createServerFn({ method: "POST" })
-  .validator(Schema.toStandardSchemaV1(SignInForm))
+  .validator(Schema.toStandardSchemaV1(SignInInput))
   .handler(({ data }) =>
     signIn(data).pipe(
       Effect.tap(({ token, expiresAt }) =>

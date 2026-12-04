@@ -17,6 +17,8 @@ const password = Flag.String("password").pipe(
   Flag.withSchema(NewPassword),
 );
 
+const roleNames = { admin: "Admin", member: "Member" } as const;
+
 const create = Command.make(
   "create",
   {
@@ -28,11 +30,11 @@ const create = Command.make(
     ),
   },
   Effect.fn(function* (input) {
-    const role = input.admin ? "admin" : "member";
-    yield* createUser({ ...input, role }).pipe(Effect.provide(PostgresLive));
-    yield* Console.log(
-      `Created ${input.admin ? "Admin" : "Member"} ${input.email}.`,
-    );
+    const user = yield* createUser({
+      ...input,
+      role: input.admin ? "admin" : "member",
+    }).pipe(Effect.provide(PostgresLive));
+    yield* Console.log(`Created ${roleNames[user.role]} ${user.email}.`);
   }),
 ).pipe(Command.withDescription("Create a User who can sign in"));
 

@@ -9,6 +9,7 @@ import {
   NotSignedIn,
   WrongCredentials,
   createUser,
+  resetPassword,
   signIn,
   signOut,
   signedInUser,
@@ -139,6 +140,27 @@ layer(TestPostgres, { excludeTestServices: true, timeout: "2 minutes" })(
         });
 
         yield* signOut(token);
+
+        assert.instanceOf(yield* Effect.flip(signedInUser(token)), NotSignedIn);
+      }),
+    );
+
+    it.effect("resetting the password ends every sign-in", () =>
+      Effect.gen(function* () {
+        yield* createUser({
+          email: "edsger@example.com",
+          password,
+          role: "admin",
+        });
+        const { token } = yield* signIn({
+          email: "edsger@example.com",
+          password,
+        });
+
+        yield* resetPassword({
+          email: "Edsger@example.com",
+          password: Redacted.make("a brand new password"),
+        });
 
         assert.instanceOf(yield* Effect.flip(signedInUser(token)), NotSignedIn);
       }),

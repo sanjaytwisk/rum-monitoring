@@ -17,20 +17,18 @@ export const resetPassword = Effect.fn("resetPassword")(function* (input: {
 }) {
   const sql = yield* SqlClient.SqlClient;
   const passwordHash = yield* hashPassword(input.password);
-  yield* sql.withTransaction(
-    Effect.gen(function* () {
-      const updated = yield* sql`
-          UPDATE "user" SET password_hash = ${passwordHash}
-          WHERE lower(email) = lower(${input.email})
-          RETURNING id
-        `;
-      if (updated.length === 0) {
-        return yield* new UnknownUser({ email: input.email });
-      }
-      return yield* sql`
-          DELETE FROM sign_in
-          WHERE user_id = (SELECT id FROM "user" WHERE lower(email) = lower(${input.email}))
-        `.pipe(Effect.asVoid);
-    }),
-  );
+  // One statement, so the new password and the ended sign-ins land together.
+  const updated = yield* sql`
+    WITH updated AS (
+      UPDATE "user" SET password_hash = ${passwordHash}
+      WHERE lower(email) = lower(${input.email})
+      RETURNING id
+    ), ended AS (
+      DELETE FROM sign_in WHERE user_id IN (SELECT id FROM updated)
+    )
+    SELECT id FROM updated
+  `;
+  if (updated.length === 0) {
+    yield* new UnknownUser({ email: input.email });
+  }
 });
