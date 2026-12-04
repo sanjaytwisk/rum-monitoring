@@ -238,6 +238,46 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
+  apps/ingest:
+    dependencies:
+      '@effect/platform-node':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(redis@6.4.0)
+      '@effect/sql-clickhouse':
+        specifier: 4.2.0
+        version: 4.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      '@rum/beacon':
+        specifier: workspace:*
+        version: link:../../packages/beacon
+      '@rum/clickhouse':
+        specifier: workspace:*
+        version: link:../../packages/clickhouse
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+    devDependencies:
+      '@effect/vitest':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      '@rum/test-databases':
+        specifier: workspace:*
+        version: link:../../packages/test-databases
+      '@testcontainers/clickhouse':
+        specifier: 12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/beacon:
+    dependencies:
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+
   packages/clickhouse:
     dependencies:
       '@effect/platform-node':
