@@ -218,6 +218,9 @@ importers:
       '@rum/clickhouse':
         specifier: workspace:*
         version: link:../../packages/clickhouse
+      '@rum/postgres':
+        specifier: workspace:*
+        version: link:../../packages/postgres
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -229,6 +232,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/test-databases
       '@testcontainers/clickhouse':
+        specifier: 12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)
+      '@testcontainers/postgresql':
         specifier: 12.2.2
         version: 12.2.2(bare-buffer@3.7.4)
       '@types/node':
@@ -286,6 +292,19 @@ importers:
       '@effect/sql-clickhouse':
         specifier: 4.2.0
         version: 4.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+
+  packages/postgres:
+    dependencies:
+      '@effect/sql-pg':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -429,6 +448,11 @@ packages:
     resolution: {integrity: sha512-Uhi3LBC8+2sCrvAcj2Mown7m9f7FJdz3kIY6orkOpm70xVO53sVmpqaVEvIvLjhWRAEepH2avmOKMAfeUhV0tA==}
     peerDependencies:
       '@effect/platform-node': ^4.2.0
+      effect: ^4.2.0
+
+  '@effect/sql-pg@4.2.0':
+    resolution: {integrity: sha512-NDVY4mmoD3xU2QYH7lfafWYPRkAKwsIJWjEY1bEl0FybMqrjDBs+/P2jxbSpH9yoPu7Luq8/E9b+4sAefelTzQ==}
+    peerDependencies:
       effect: ^4.2.0
 
   '@effect/vitest@4.2.0':
@@ -2161,6 +2185,10 @@ snapshots:
     dependencies:
       '@clickhouse/client': 1.25.0
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
+      effect: 4.2.0
+
+  '@effect/sql-pg@4.2.0(effect@4.2.0)':
+    dependencies:
       effect: 4.2.0
 
   '@effect/vitest@4.2.0(effect@4.2.0)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))':

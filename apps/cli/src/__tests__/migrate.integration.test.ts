@@ -1,21 +1,40 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { clickHouseEnv, startClickHouse } from "@rum/test-databases";
+import { PostgresLive } from "@rum/postgres";
+import {
+  clickHouseEnv,
+  postgresEnv,
+  startClickHouse,
+  startPostgres,
+} from "@rum/test-databases";
 import type { StartedClickHouseContainer } from "@testcontainers/clickhouse";
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { Command } from "effect/cli";
+import { SqlClient } from "effect/sql";
 import { TestConsole } from "effect/testing";
 import { beforeAll } from "vitest";
 import { rum } from "../rum.ts";
 
 let clickHouse: StartedClickHouseContainer;
+let postgres: StartedPostgreSqlContainer;
 
 beforeAll(async () => {
-  clickHouse = await startClickHouse();
+  [clickHouse, postgres] = await Promise.all([
+    startClickHouse(),
+    startPostgres(),
+  ]);
   return async () => {
-    await clickHouse.stop();
+    await Promise.all([clickHouse.stop(), postgres.stop()]);
   };
 });
+
+const config = () =>
+  ConfigProvider.layer(
+    ConfigProvider.fromEnv({
+      env: { ...clickHouseEnv(clickHouse), ...postgresEnv(postgres) },
+    }),
+  );
 
 /** Runs `rum` with these arguments and returns the lines it printed. */
 const run = (...args: ReadonlyArray<string>) =>
@@ -25,9 +44,7 @@ const run = (...args: ReadonlyArray<string>) =>
       Layer.mergeAll(
         NodeServices.layer,
         Layer.fresh(TestConsole.layer), // only this run's lines
-        ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: clickHouseEnv(clickHouse) }),
-        ),
+        config(),
       ),
     ),
   );
@@ -46,19 +63,48 @@ const query = (sql: string) =>
     return (await response.text()).trim();
   });
 
-// The cases share one ClickHouse container and run in order, so each one
-// brings the database to the state it needs instead of relying on the other.
+/** The Postgres tables, with their columns, as `table.column` names. */
+const postgresColumns = () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const rows = yield* sql<{ readonly column: string }>`
+    SELECT table_name || '.' || column_name AS column
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name <> 'effect_sql_migrations'
+    ORDER BY table_name, ordinal_position
+  `;
+    return rows.map((row) => row.column);
+  }).pipe(Effect.provide(PostgresLive), Effect.provide(config()));
+
+// The cases share one container per database and run in order, so each one
+// brings the databases to the state they need instead of relying on the other.
 describe("rum migrate", () => {
-  it.effect("creates the Page View table in an empty ClickHouse", () =>
+  it.effect("migrates both empty databases, ClickHouse first", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* run("migrate"), [
         "ClickHouse: applied 0001_page_view",
+        "Postgres: applied 0001_site",
       ]);
 
       const table = yield* query("SHOW CREATE TABLE page_view FORMAT TSVRaw");
       assert.include(table, "ENGINE = ReplacingMergeTree(seq)");
       assert.include(table, "ORDER BY (site, start_date, page_view_id)");
       assert.include(table, "TTL toDateTime(start_time) + toIntervalMonth(13)");
+    }),
+  );
+
+  it.effect("creates the Site table in Postgres", () =>
+    Effect.gen(function* () {
+      yield* run("migrate"); // applies anything still pending
+
+      assert.deepStrictEqual(yield* postgresColumns(), [
+        "site.id",
+        "site.name",
+        "site.key",
+        "site.time_zone",
+        "site.hostname_patterns",
+        "site.created_at",
+      ]);
     }),
   );
 
@@ -71,6 +117,7 @@ describe("rum migrate", () => {
 
       assert.deepStrictEqual(yield* run("migrate"), [
         "ClickHouse is up to date.",
+        "Postgres is up to date.",
       ]);
 
       const after = yield* query(
