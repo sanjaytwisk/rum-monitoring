@@ -1,23 +1,49 @@
 // Turns a benchmark run into the Markdown tables that RESULTS.md quotes.
-import type { BenchResult, Measurement, Metric, PeriodName, State } from "./bench.ts";
+import type {
+  BenchResult,
+  Measurement,
+  Metric,
+  PeriodName,
+  State,
+} from "./bench.ts";
 import { median, metrics, modes, periods } from "./bench.ts";
 import type { Config } from "./config.ts";
 import type { Hardware } from "./hardware.ts";
 
-const ms = (value: number): string => (Number.isFinite(value) ? value.toFixed(0) : "–");
+const ms = (value: number): string =>
+  Number.isFinite(value) ? value.toFixed(0) : "–";
 const millions = (value: number): string =>
-  value >= 1e6 ? `${(value / 1e6).toFixed(1)}M` : `${(value / 1e3).toFixed(0)}k`;
+  value >= 1e6
+    ? `${(value / 1e6).toFixed(1)}M`
+    : `${(value / 1e3).toFixed(0)}k`;
 const gib = (bytes: number): string => `${(bytes / 2 ** 30).toFixed(2)} GiB`;
 const mib = (bytes: number): string => `${(bytes / 2 ** 20).toFixed(0)} MiB`;
 const states: ReadonlyArray<State> = ["unmerged", "merged"];
 
-const find = (result: BenchResult, state: State, table: string, mode: string, period: PeriodName): Measurement | undefined =>
-  result.measurements.find((m) => m.state === state && m.table === table && m.mode === mode && m.period === period);
+const find = (
+  result: BenchResult,
+  state: State,
+  table: string,
+  mode: string,
+  period: PeriodName,
+): Measurement | undefined =>
+  result.measurements.find(
+    (m) =>
+      m.state === state &&
+      m.table === table &&
+      m.mode === mode &&
+      m.period === period,
+  );
 
 const relativeDiff = (a: number | null, b: number | null): number =>
   a === null || b === null || b === 0 ? 0 : Math.abs(a - b) / Math.abs(b);
 
-export const report = (config: Config, hardware: Hardware, loadSeconds: number | null, result: BenchResult): string => {
+export const report = (
+  config: Config,
+  hardware: Hardware,
+  loadSeconds: number | null,
+  result: BenchResult,
+): string => {
   const lines: Array<string> = [];
   const push = (...more: ReadonlyArray<string>): void => {
     lines.push(...more);
@@ -33,7 +59,9 @@ export const report = (config: Config, hardware: Hardware, loadSeconds: number |
     `- Host CPU: ${hardware.hostCpuModel}, ${hardware.hostLogicalCpus} logical CPUs; RAM ${hardware.hostMemoryGiB} GiB; kernel ${hardware.kernel}`,
     `- Disks (name, rotational flag, size): ${hardware.disks}`,
     `- ClickHouse ${hardware.clickhouseVersion} sees ${hardware.clickhouseCpus} CPUs and ${hardware.clickhouseMemoryGiB} GiB`,
-    `- Settings: ${Object.entries(hardware.settings).map(([k, v]) => `\`${k}=${v}\``).join(", ")}`,
+    `- Settings: ${Object.entries(hardware.settings)
+      .map(([k, v]) => `\`${k}=${v}\``)
+      .join(", ")}`,
     "",
     "## Data",
     "",
@@ -61,18 +89,28 @@ export const report = (config: Config, hardware: Hardware, loadSeconds: number |
       for (const mode of modes) {
         const cells = periods.map((p) => {
           const m = find(result, state, table, mode, p.name);
-          return m === undefined ? "– | –" : `${ms(m.coldParallelMs)} | ${ms(median(m.parallelMs))}`;
+          return m === undefined
+            ? "– | –"
+            : `${ms(m.coldParallelMs)} | ${ms(median(m.parallelMs))}`;
         });
         push(`| ${state} | \`${table}\` | ${mode} | ${cells.join(" | ")} |`);
       }
     }
   }
   const osDropped = result.measurements.every((m) => m.coldOsCacheDropped);
-  push("", `OS page cache dropped before every cold run: ${osDropped ? "yes" : "no (not root), so cold runs are only ClickHouse-cache-cold"}.`);
+  push(
+    "",
+    `OS page cache dropped before every cold run: ${osDropped ? "yes" : "no (not root), so cold runs are only ClickHouse-cache-cold"}.`,
+  );
 
   for (const period of periods) {
-    const sample = result.measurements.find((m) => m.period === period.name && m.mode === "FINAL");
-    const pageViews = sample === undefined ? 0 : sample.series.ttfb.reduce((sum, p) => sum + p.pageViews, 0);
+    const sample = result.measurements.find(
+      (m) => m.period === period.name && m.mode === "FINAL",
+    );
+    const pageViews =
+      sample === undefined
+        ? 0
+        : sample.series.ttfb.reduce((sum, p) => sum + p.pageViews, 0);
     push(
       "",
       `## ${period.name} (${period.bucket === "toStartOfHour" ? "hourly" : "daily"} Interval): one Metric query alone, warm`,
@@ -88,7 +126,9 @@ export const report = (config: Config, hardware: Hardware, loadSeconds: number |
           const m = find(result, state, table, mode, period.name);
           if (m === undefined) continue;
           const all = metrics.flatMap((metric) => m.perMetric[metric]);
-          const cells = metrics.map((metric: Metric) => ms(median(m.perMetric[metric].map((s) => s.serverMs))));
+          const cells = metrics.map((metric: Metric) =>
+            ms(median(m.perMetric[metric].map((s) => s.serverMs))),
+          );
           push(
             `| ${state} | \`${table}\` | ${mode} | ${cells.join(" | ")} | ${millions(median(all.map((s) => s.readRows)))} | ` +
               `${mib(median(all.map((s) => s.readBytes)))} | ${mib(Math.max(...all.map((s) => s.memoryBytes)))} |`,
@@ -113,17 +153,22 @@ export const report = (config: Config, hardware: Hardware, loadSeconds: number |
         const withFinal = find(result, state, table, "FINAL", period.name);
         const without = find(result, state, table, "no FINAL", period.name);
         if (withFinal === undefined || without === undefined) continue;
-        const total = (points: ReadonlyArray<{ pageViews: number }>): number => points.reduce((sum, p) => sum + p.pageViews, 0);
+        const total = (points: ReadonlyArray<{ pageViews: number }>): number =>
+          points.reduce((sum, p) => sum + p.pageViews, 0);
         const ratio = total(without.series.ttfb) / total(withFinal.series.ttfb);
         const diffs = metrics.map((metric) => {
           const exact = withFinal.series[metric];
           const worst = without.series[metric].reduce((max, point) => {
-            const match = exact.find((p) => p.intervalStart === point.intervalStart);
+            const match = exact.find(
+              (p) => p.intervalStart === point.intervalStart,
+            );
             return Math.max(max, relativeDiff(point.p75, match?.p75 ?? null));
           }, 0);
           return `${(worst * 100).toFixed(1)} %`;
         });
-        push(`| ${state} | \`${table}\` | ${period.name} | ${ratio.toFixed(3)} | ${diffs.join(" | ")} |`);
+        push(
+          `| ${state} | \`${table}\` | ${period.name} | ${ratio.toFixed(3)} | ${diffs.join(" | ")} |`,
+        );
       }
     }
   }

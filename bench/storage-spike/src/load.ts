@@ -5,7 +5,8 @@ import { statements, type ClickHouse } from "./clickhouse.ts";
 import type { Config } from "./config.ts";
 
 const sqlDir = new URL("../sql/", import.meta.url);
-const readSql = (name: string): Promise<string> => readFile(new URL(name, sqlDir), "utf8");
+const readSql = (name: string): Promise<string> =>
+  readFile(new URL(name, sqlDir), "utf8");
 
 const tableDdl: Readonly<Record<string, string>> = {
   page_view: "page-view-planned.sql",
@@ -17,17 +18,29 @@ export type LoadResult = {
   readonly seconds: number;
 };
 
-export const load = async (ch: ClickHouse, config: Config): Promise<LoadResult> => {
-  await ch.exec(`DROP DATABASE IF EXISTS ${config.database} SYNC`, { database: "default" });
+export const load = async (
+  ch: ClickHouse,
+  config: Config,
+): Promise<LoadResult> => {
+  await ch.exec(`DROP DATABASE IF EXISTS ${config.database} SYNC`, {
+    database: "default",
+  });
   await ch.exec(`CREATE DATABASE ${config.database}`, { database: "default" });
-  for (const statement of statements(await readSql("functions.sql"))) await ch.exec(statement);
+  for (const statement of statements(await readSql("functions.sql")))
+    await ch.exec(statement);
   for (const table of config.tables) {
     const ddl = tableDdl[table];
-    if (ddl === undefined) throw new Error(`Unknown table "${table}"; expected one of ${Object.keys(tableDdl).join(", ")}`);
-    for (const statement of statements(await readSql(ddl))) await ch.exec(statement);
+    if (ddl === undefined)
+      throw new Error(
+        `Unknown table "${table}"; expected one of ${Object.keys(tableDdl).join(", ")}`,
+      );
+    for (const statement of statements(await readSql(ddl)))
+      await ch.exec(statement);
     await ch.exec(`SYSTEM STOP MERGES ${table}`);
   }
-  await ch.exec("CREATE TABLE bench_run (key String, value String) ENGINE = MergeTree ORDER BY key");
+  await ch.exec(
+    "CREATE TABLE bench_run (key String, value String) ENGINE = MergeTree ORDER BY key",
+  );
 
   // The newest start time sits one minute before the load starts, so "last 7 days" ends at real "now".
   const anchorMs = Math.floor(Date.now() / 60_000) * 60_000 - 60_000;
@@ -35,11 +48,18 @@ export const load = async (ch: ClickHouse, config: Config): Promise<LoadResult> 
   const generate = await readSql("generate-beacons.sql");
   const started = performance.now();
 
-  for (let first = 0; first < config.pageViews; first += config.chunkPageViews) {
+  for (
+    let first = 0;
+    first < config.pageViews;
+    first += config.chunkPageViews
+  ) {
     const count = Math.min(config.chunkPageViews, config.pageViews - first);
     for (const table of config.tables) {
       // Two INSERTs per slice: first Beacons, then the later ones, so duplicates sit in separate parts.
-      for (const [seqFrom, seqTo] of [[1, 1], [2, 255]] as const) {
+      for (const [seqFrom, seqTo] of [
+        [1, 1],
+        [2, 255],
+      ] as const) {
         await ch.exec(generate, {
           params: {
             table,
@@ -58,7 +78,9 @@ export const load = async (ch: ClickHouse, config: Config): Promise<LoadResult> 
     }
     const done = first + count;
     const elapsed = (performance.now() - started) / 1000;
-    process.stdout.write(`\rloaded ${(done / 1e6).toFixed(1)}M / ${(config.pageViews / 1e6).toFixed(1)}M Page Views (${elapsed.toFixed(0)} s)`);
+    process.stdout.write(
+      `\rloaded ${(done / 1e6).toFixed(1)}M / ${(config.pageViews / 1e6).toFixed(1)}M Page Views (${elapsed.toFixed(0)} s)`,
+    );
   }
   process.stdout.write("\n");
 
@@ -70,7 +92,9 @@ export const load = async (ch: ClickHouse, config: Config): Promise<LoadResult> 
     site_shares: config.siteShares.join(","),
     load_seconds: seconds.toFixed(1),
   };
-  const values = Object.entries(meta).map(([key, value]) => `('${key}', '${value}')`).join(", ");
+  const values = Object.entries(meta)
+    .map(([key, value]) => `('${key}', '${value}')`)
+    .join(", ");
   await ch.exec(`INSERT INTO bench_run VALUES ${values}`);
   return { anchorMs, seconds };
 };
