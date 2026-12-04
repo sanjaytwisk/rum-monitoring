@@ -1,9 +1,10 @@
 import { NodeServices } from "@effect/platform-node";
-import { assert, layer } from "@effect/vitest";
+import { assert, describe, it } from "@effect/vitest";
 import { clickHouseEnv, startClickHouse } from "@rum/test-databases";
 import type { StartedClickHouseContainer } from "@testcontainers/clickhouse";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { Command } from "effect/cli";
+import { TestConsole } from "effect/testing";
 import { beforeAll } from "vitest";
 import { rum } from "../rum.ts";
 
@@ -16,11 +17,14 @@ beforeAll(async () => {
   };
 });
 
+/** Runs `rum` with these arguments and returns the lines it printed. */
 const run = (...args: ReadonlyArray<string>) =>
   Command.runWith(rum, { version: "test" })(args).pipe(
+    Effect.andThen(TestConsole.logLines),
     Effect.provide(
       Layer.mergeAll(
         NodeServices.layer,
+        Layer.fresh(TestConsole.layer), // only this run's lines
         ConfigProvider.layer(
           ConfigProvider.fromEnv({ env: clickHouseEnv(clickHouse) }),
         ),
@@ -42,10 +46,14 @@ const query = (sql: string) =>
     return (await response.text()).trim();
   });
 
-layer(Layer.empty)("rum migrate", (it) => {
+// The cases share one ClickHouse container and run in order, so each one
+// brings the database to the state it needs instead of relying on the other.
+describe("rum migrate", () => {
   it.effect("creates the Page View table in an empty ClickHouse", () =>
     Effect.gen(function* () {
-      yield* run("migrate");
+      assert.deepStrictEqual(yield* run("migrate"), [
+        "ClickHouse: applied 0001_page_view",
+      ]);
 
       const table = yield* query("SHOW CREATE TABLE page_view FORMAT TSVRaw");
       assert.include(table, "ENGINE = ReplacingMergeTree(seq)");
@@ -56,12 +64,14 @@ layer(Layer.empty)("rum migrate", (it) => {
 
   it.effect("does nothing on a second run", () =>
     Effect.gen(function* () {
-      yield* run("migrate");
+      yield* run("migrate"); // applies anything still pending
       const before = yield* query(
         "SELECT name, metadata_modification_time FROM system.tables WHERE database = currentDatabase() ORDER BY name",
       );
 
-      yield* run("migrate");
+      assert.deepStrictEqual(yield* run("migrate"), [
+        "ClickHouse is up to date.",
+      ]);
 
       const after = yield* query(
         "SELECT name, metadata_modification_time FROM system.tables WHERE database = currentDatabase() ORDER BY name",
