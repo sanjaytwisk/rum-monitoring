@@ -28,9 +28,13 @@ await mkdir(resultsDir, { recursive: true });
 const jsonFile = new URL(`${config.scenario}.json`, resultsDir);
 const markdownFile = new URL(`${config.scenario}.md`, resultsDir);
 
-await ch.exec(`CREATE DATABASE IF NOT EXISTS ${config.database}`, { database: "default" });
+await ch.exec(`CREATE DATABASE IF NOT EXISTS ${config.database}`, {
+  database: "default",
+});
 const hardware = await probeHardware(ch);
-console.log(`ClickHouse ${hardware.clickhouseVersion}, ${hardware.clickhouseCpus} CPUs, ${hardware.clickhouseMemoryGiB} GiB`);
+console.log(
+  `ClickHouse ${hardware.clickhouseVersion}, ${hardware.clickhouseCpus} CPUs, ${hardware.clickhouseMemoryGiB} GiB`,
+);
 
 let loadSeconds: number | null = null;
 if (command === "load" || command === "all") {
@@ -41,11 +45,16 @@ if (command === "load" || command === "all") {
 
 if (command === "bench" || command === "all") {
   if (loadSeconds === null) {
-    const rows = await ch.rows("SELECT value FROM bench_run WHERE key = 'load_seconds'");
+    const rows = await ch.rows(
+      "SELECT value FROM bench_run WHERE key = 'load_seconds'",
+    );
     loadSeconds = Number(rows[0]?.["value"] ?? Number.NaN);
   }
   const result = await bench(ch, config, jsonFile.pathname);
-  await writeFile(jsonFile, JSON.stringify({ config, hardware, loadSeconds, ...result }, null, 2));
+  await writeFile(
+    jsonFile,
+    JSON.stringify({ config, hardware, loadSeconds, ...result }, null, 2),
+  );
   await writeFile(markdownFile, report(config, hardware, loadSeconds, result));
   console.log(`wrote ${markdownFile.pathname}`);
 }
@@ -53,8 +62,12 @@ if (command === "bench" || command === "all") {
 if (command === "report") {
   // Rebuilds the Markdown from a saved JSON file, e.g. after changing the report layout.
   const saved: unknown = JSON.parse(await readFile(jsonFile, "utf8"));
-  if (!isSaved(saved)) throw new Error(`${jsonFile.pathname} is not a finished benchmark run`);
-  await writeFile(markdownFile, report(saved.config, saved.hardware, saved.loadSeconds, saved));
+  if (!isSaved(saved))
+    throw new Error(`${jsonFile.pathname} is not a finished benchmark run`);
+  await writeFile(
+    markdownFile,
+    report(saved.config, saved.hardware, saved.loadSeconds, saved),
+  );
   console.log(`wrote ${markdownFile.pathname}`);
 }
 
@@ -65,5 +78,11 @@ type Saved = BenchResult & {
 };
 
 function isSaved(value: unknown): value is Saved {
-  return typeof value === "object" && value !== null && "config" in value && "hardware" in value && "measurements" in value;
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "config" in value &&
+    "hardware" in value &&
+    "measurements" in value
+  );
 }

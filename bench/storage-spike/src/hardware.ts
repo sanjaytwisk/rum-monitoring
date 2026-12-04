@@ -31,15 +31,25 @@ export const probeHardware = async (ch: ClickHouse): Promise<Hardware> => {
     `SELECT metric, value FROM system.asynchronous_metrics
      WHERE metric IN ('CGroupMaxCPU', 'CGroupMemoryTotal', 'NumberOfPhysicalCPUCores', 'OSMemoryTotal')`,
   );
-  const metric = (name: string): number => Number(metrics.find((row) => row["metric"] === name)?.["value"] ?? 0);
-  const settingRows = await ch.rows("SELECT name, value FROM system.settings WHERE name IN {names:Array(String)}", {
-    params: { names: `[${finalSettings.map((name) => `'${name}'`).join(",")}]` },
-  });
+  const metric = (name: string): number =>
+    Number(metrics.find((row) => row["metric"] === name)?.["value"] ?? 0);
+  const settingRows = await ch.rows(
+    "SELECT name, value FROM system.settings WHERE name IN {names:Array(String)}",
+    {
+      params: {
+        names: `[${finalSettings.map((name) => `'${name}'`).join(",")}]`,
+      },
+    },
+  );
   const cgroupCpus = metric("CGroupMaxCPU");
   const cgroupMemory = metric("CGroupMemoryTotal");
   let disks = "unknown";
   try {
-    disks = execSync("lsblk -d -n -o NAME,ROTA,SIZE -e 7,11", { encoding: "utf8" }).trim().replace(/\s+/g, " ");
+    disks = execSync("lsblk -d -n -o NAME,ROTA,SIZE -e 7,11", {
+      encoding: "utf8",
+    })
+      .trim()
+      .replace(/\s+/g, " ");
   } catch {
     // lsblk is Linux-only; leave "unknown".
   }
@@ -51,7 +61,17 @@ export const probeHardware = async (ch: ClickHouse): Promise<Hardware> => {
     disks,
     clickhouseVersion: String(version[0]?.["v"] ?? "unknown"),
     clickhouseCpus: cgroupCpus > 0 ? cgroupCpus : cpus().length,
-    clickhouseMemoryGiB: Number((Math.min(cgroupMemory > 0 ? cgroupMemory : Infinity, metric("OSMemoryTotal")) / 2 ** 30).toFixed(1)),
-    settings: Object.fromEntries(settingRows.map((row) => [String(row["name"]), String(row["value"])])),
+    clickhouseMemoryGiB: Number(
+      (
+        Math.min(
+          cgroupMemory > 0 ? cgroupMemory : Infinity,
+          metric("OSMemoryTotal"),
+        ) /
+        2 ** 30
+      ).toFixed(1),
+    ),
+    settings: Object.fromEntries(
+      settingRows.map((row) => [String(row["name"]), String(row["value"])]),
+    ),
   };
 };

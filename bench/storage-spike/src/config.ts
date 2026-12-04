@@ -26,21 +26,39 @@ const number = (name: string, fallback: number): number => {
   const raw = env[name];
   if (raw === undefined || raw === "") return fallback;
   const parsed = Number(raw.replaceAll("_", ""));
-  if (!Number.isFinite(parsed) || parsed <= 0) throw new Error(`${name} must be a positive number, got "${raw}"`);
+  if (!Number.isFinite(parsed) || parsed <= 0)
+    throw new Error(`${name} must be a positive number, got "${raw}"`);
   return parsed;
 };
 
-const list = (name: string, fallback: ReadonlyArray<string>): ReadonlyArray<string> => {
+const list = (
+  name: string,
+  fallback: ReadonlyArray<string>,
+): ReadonlyArray<string> => {
   const raw = env[name];
   if (raw === undefined || raw === "") return fallback;
-  return raw.split(",").map((item) => item.trim()).filter((item) => item.length > 0);
+  return raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
 };
 
 const siteShares = (): ReadonlyArray<number> => {
-  const shares = list("SITE_SHARES", ["0.40", "0.25", "0.15", "0.12", "0.08"]).map(Number);
+  const shares = list("SITE_SHARES", [
+    "0.40",
+    "0.25",
+    "0.15",
+    "0.12",
+    "0.08",
+  ]).map(Number);
   const total = shares.reduce((sum, share) => sum + share, 0);
-  if (shares.some((share) => !Number.isFinite(share) || share <= 0) || Math.abs(total - 1) > 1e-6) {
-    throw new Error(`SITE_SHARES must be positive and add up to 1, got ${shares.join(",")}`);
+  if (
+    shares.some((share) => !Number.isFinite(share) || share <= 0) ||
+    Math.abs(total - 1) > 1e-6
+  ) {
+    throw new Error(
+      `SITE_SHARES must be positive and add up to 1, got ${shares.join(",")}`,
+    );
   }
   let cumulative = 0;
   return shares.map((share, index) => {

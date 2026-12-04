@@ -5,13 +5,9 @@
     "database": "rum_spike",
     "pageViews": 200000000,
     "spanDays": 120,
-    "siteShares": [
-      1
-    ],
+    "siteShares": [1],
     "chunkPageViews": 2000000,
-    "tables": [
-      "page_view_monthly"
-    ],
+    "tables": ["page_view_monthly"],
     "siteTimeZone": "Europe/Amsterdam",
     "runs": 3
   },
@@ -72,11 +68,7 @@
       "period": "2 days",
       "coldParallelMs": 2939.0782940000063,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        2281.3420860000188,
-        2560.302047000034,
-        2597.066768999968
-      ],
+      "parallelMs": [2281.3420860000188, 2560.302047000034, 2597.066768999968],
       "perMetric": {
         "lcp": [
           {
@@ -1439,11 +1431,7 @@
       "period": "7 days",
       "coldParallelMs": 6529.279694999976,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        6836.460151000007,
-        6804.199040999985,
-        6301.369055000017
-      ],
+      "parallelMs": [6836.460151000007, 6804.199040999985, 6301.369055000017],
       "perMetric": {
         "lcp": [
           {
@@ -1781,11 +1769,7 @@
       "period": "90 days",
       "coldParallelMs": 83293.412824,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        82172.26166800002,
-        80285.76601400005,
-        80816.30971299997
-      ],
+      "parallelMs": [82172.26166800002, 80285.76601400005, 80816.30971299997],
       "perMetric": {
         "lcp": [
           {
@@ -4198,11 +4182,7 @@
       "period": "2 days",
       "coldParallelMs": 583.1530149998143,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        586.2770450001117,
-        539.1707280001137,
-        565.4898590000812
-      ],
+      "parallelMs": [586.2770450001117, 539.1707280001137, 565.4898590000812],
       "perMetric": {
         "lcp": [
           {
@@ -5566,9 +5546,7 @@
       "coldParallelMs": 1867.1649519999046,
       "coldOsCacheDropped": true,
       "parallelMs": [
-        1526.2540070000105,
-        1586.3573689998593,
-        1644.0247659999877
+        1526.2540070000105, 1586.3573689998593, 1644.0247659999877
       ],
       "perMetric": {
         "lcp": [
@@ -5908,9 +5886,7 @@
       "coldParallelMs": 20675.206093000015,
       "coldOsCacheDropped": true,
       "parallelMs": [
-        19658.624294999987,
-        19378.569535000017,
-        19629.944849999854
+        19658.624294999987, 19378.569535000017, 19629.944849999854
       ],
       "perMetric": {
         "lcp": [
@@ -8324,11 +8300,7 @@
       "period": "2 days",
       "coldParallelMs": 543.7722529999446,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        344.68046099995263,
-        291.73521500010975,
-        298.5203919999767
-      ],
+      "parallelMs": [344.68046099995263, 291.73521500010975, 298.5203919999767],
       "perMetric": {
         "lcp": [
           {
@@ -9691,11 +9663,7 @@
       "period": "7 days",
       "coldParallelMs": 953.0964859998785,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        854.2694279998541,
-        822.8615449999925,
-        791.8942040000111
-      ],
+      "parallelMs": [854.2694279998541, 822.8615449999925, 791.8942040000111],
       "perMetric": {
         "lcp": [
           {
@@ -10034,9 +10002,7 @@
       "coldParallelMs": 10862.589230000041,
       "coldOsCacheDropped": true,
       "parallelMs": [
-        10089.629719000077,
-        10716.654678999912,
-        10785.575346000027
+        10089.629719000077, 10716.654678999912, 10785.575346000027
       ],
       "perMetric": {
         "lcp": [
@@ -12450,11 +12416,7 @@
       "period": "2 days",
       "coldParallelMs": 576.5464959999081,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        305.1657790001482,
-        299.1504009999335,
-        304.1994330000598
-      ],
+      "parallelMs": [305.1657790001482, 299.1504009999335, 304.1994330000598],
       "perMetric": {
         "lcp": [
           {
@@ -13817,11 +13779,7 @@
       "period": "7 days",
       "coldParallelMs": 990.8199650000315,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        924.2256050000433,
-        885.5618690000847,
-        814.635348000098
-      ],
+      "parallelMs": [924.2256050000433, 885.5618690000847, 814.635348000098],
       "perMetric": {
         "lcp": [
           {
@@ -14159,11 +14117,7 @@
       "period": "90 days",
       "coldParallelMs": 10931.489608000033,
       "coldOsCacheDropped": true,
-      "parallelMs": [
-        10073.90128300013,
-        10564.55810899986,
-        10499.01897399989
-      ],
+      "parallelMs": [10073.90128300013, 10564.55810899986, 10499.01897399989],
       "perMetric": {
         "lcp": [
           {

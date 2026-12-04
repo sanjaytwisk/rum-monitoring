@@ -27,7 +27,11 @@ export type QueryStats = {
   readonly memoryBytes: number;
 };
 
-export type Point = { readonly intervalStart: string; readonly p75: number | null; readonly pageViews: number };
+export type Point = {
+  readonly intervalStart: string;
+  readonly p75: number | null;
+  readonly pageViews: number;
+};
 
 export type Measurement = {
   readonly state: State;
@@ -65,16 +69,20 @@ export type BenchResult = {
 };
 
 const site1 = "00000000-0000-4000-8000-000000000001";
-const num = (row: Row | undefined, key: string): number => Number(row?.[key] ?? Number.NaN);
+const num = (row: Row | undefined, key: string): number =>
+  Number(row?.[key] ?? Number.NaN);
 const median = (values: ReadonlyArray<number>): number => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? (sorted[mid] ?? Number.NaN) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+  return sorted.length % 2 === 1
+    ? (sorted[mid] ?? Number.NaN)
+    : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 };
 export { median };
 
 let queryCounter = 0;
-const nextQueryId = (): string => `spike-${process.pid}-${Date.now()}-${queryCounter++}`;
+const nextQueryId = (): string =>
+  `spike-${process.pid}-${Date.now()}-${queryCounter++}`;
 
 const dropCaches = async (ch: ClickHouse): Promise<boolean> => {
   let osCacheDropped = false;
@@ -85,24 +93,51 @@ const dropCaches = async (ch: ClickHouse): Promise<boolean> => {
   } catch {
     // Needs root on the host; without it only ClickHouse's own caches are dropped.
   }
-  for (const cache of ["MARK CACHE", "UNCOMPRESSED CACHE", "QUERY CACHE", "PAGE CACHE", "PRIMARY INDEX CACHE"]) {
+  for (const cache of [
+    "MARK CACHE",
+    "UNCOMPRESSED CACHE",
+    "QUERY CACHE",
+    "PAGE CACHE",
+    "PRIMARY INDEX CACHE",
+  ]) {
     await ch.exec(`SYSTEM DROP ${cache}`).catch(() => undefined);
   }
   return osCacheDropped;
 };
 
-export const bench = async (ch: ClickHouse, config: Config, outFile: string): Promise<BenchResult> => {
-  const anchorRows = await ch.rows("SELECT value FROM bench_run WHERE key = 'anchor_ms'");
+export const bench = async (
+  ch: ClickHouse,
+  config: Config,
+  outFile: string,
+): Promise<BenchResult> => {
+  const anchorRows = await ch.rows(
+    "SELECT value FROM bench_run WHERE key = 'anchor_ms'",
+  );
   const anchorMs = num(anchorRows[0], "value");
-  if (!Number.isFinite(anchorMs)) throw new Error("No bench_run.anchor_ms: run `load` first.");
-  const template = await readFile(new URL("../sql/p75-time-series.sql", import.meta.url), "utf8");
+  if (!Number.isFinite(anchorMs))
+    throw new Error("No bench_run.anchor_ms: run `load` first.");
+  const template = await readFile(
+    new URL("../sql/p75-time-series.sql", import.meta.url),
+    "utf8",
+  );
 
   const tables: Array<TableStats> = [];
   const measurements: Array<Measurement> = [];
-  const save = (): Promise<void> => writeFile(outFile, JSON.stringify({ anchorMs, tables, measurements }, null, 2));
+  const save = (): Promise<void> =>
+    writeFile(
+      outFile,
+      JSON.stringify({ anchorMs, tables, measurements }, null, 2),
+    );
 
-  const runQuery = async (table: string, mode: Mode, period: (typeof periods)[number], metric: Metric) => {
-    const sql = template.replaceAll("__FINAL__", mode === "FINAL" ? "FINAL" : "").replaceAll("__BUCKET__", period.bucket);
+  const runQuery = async (
+    table: string,
+    mode: Mode,
+    period: (typeof periods)[number],
+    metric: Metric,
+  ) => {
+    const sql = template
+      .replaceAll("__FINAL__", mode === "FINAL" ? "FINAL" : "")
+      .replaceAll("__BUCKET__", period.bucket);
     const queryId = nextQueryId();
     const started = performance.now();
     const rows = await ch.rows(sql, {
@@ -112,8 +147,14 @@ export const bench = async (ch: ClickHouse, config: Config, outFile: string): Pr
         metric,
         table,
         site: site1,
-        from: new Date(anchorMs - period.days * 86_400_000).toISOString().replace("T", " ").replace("Z", ""),
-        to: new Date(anchorMs + 60_000).toISOString().replace("T", " ").replace("Z", ""),
+        from: new Date(anchorMs - period.days * 86_400_000)
+          .toISOString()
+          .replace("T", " ")
+          .replace("Z", ""),
+        to: new Date(anchorMs + 60_000)
+          .toISOString()
+          .replace("T", " ")
+          .replace("Z", ""),
       },
       settings: { use_query_cache: 0 },
     });
@@ -126,7 +167,9 @@ export const bench = async (ch: ClickHouse, config: Config, outFile: string): Pr
     return { queryId, wallMs, series };
   };
 
-  const serverStats = async (queryIds: ReadonlyArray<string>): Promise<ReadonlyMap<string, Row>> => {
+  const serverStats = async (
+    queryIds: ReadonlyArray<string>,
+  ): Promise<ReadonlyMap<string, Row>> => {
     await ch.exec("SYSTEM FLUSH LOGS");
     const rows = await ch.rows(
       `SELECT query_id, query_duration_ms, read_rows, read_bytes, memory_usage
@@ -136,9 +179,15 @@ export const bench = async (ch: ClickHouse, config: Config, outFile: string): Pr
     return new Map(rows.map((row) => [String(row["query_id"]), row]));
   };
 
-  const parallel = async (table: string, mode: Mode, period: (typeof periods)[number]): Promise<number> => {
+  const parallel = async (
+    table: string,
+    mode: Mode,
+    period: (typeof periods)[number],
+  ): Promise<number> => {
     const started = performance.now();
-    await Promise.all(metrics.map((metric) => runQuery(table, mode, period, metric)));
+    await Promise.all(
+      metrics.map((metric) => runQuery(table, mode, period, metric)),
+    );
     return performance.now() - started;
   };
 
@@ -150,9 +199,11 @@ export const bench = async (ch: ClickHouse, config: Config, outFile: string): Pr
           const coldParallelMs = await parallel(table, mode, period);
           await parallel(table, mode, period); // warm-up
           const parallelMs: Array<number> = [];
-          for (let run = 0; run < config.runs; run++) parallelMs.push(await parallel(table, mode, period));
+          for (let run = 0; run < config.runs; run++)
+            parallelMs.push(await parallel(table, mode, period));
 
-          const perMetric: Partial<Record<Metric, ReadonlyArray<QueryStats>>> = {};
+          const perMetric: Partial<Record<Metric, ReadonlyArray<QueryStats>>> =
+            {};
           const series: Partial<Record<Metric, ReadonlyArray<Point>>> = {};
           for (const metric of metrics) {
             const runs: Array<{ queryId: string; wallMs: number }> = [];
@@ -174,18 +225,30 @@ export const bench = async (ch: ClickHouse, config: Config, outFile: string): Pr
             });
           }
           measurements.push({
-            state, table, mode, period: period.name, coldParallelMs, coldOsCacheDropped, parallelMs,
-            perMetric: complete(perMetric), series: complete(series),
+            state,
+            table,
+            mode,
+            period: period.name,
+            coldParallelMs,
+            coldOsCacheDropped,
+            parallelMs,
+            perMetric: complete(perMetric),
+            series: complete(series),
           });
           const warm = median(parallelMs).toFixed(0);
-          console.log(`${state} ${table} ${mode} ${period.name}: first load cold ${coldParallelMs.toFixed(0)} ms, warm ${warm} ms`);
+          console.log(
+            `${state} ${table} ${mode} ${period.name}: first load cold ${coldParallelMs.toFixed(0)} ms, warm ${warm} ms`,
+          );
           await save();
         }
       }
     }
   };
 
-  const tableStats = async (state: State, optimizeSeconds: ReadonlyMap<string, number>) => {
+  const tableStats = async (
+    state: State,
+    optimizeSeconds: ReadonlyMap<string, number>,
+  ) => {
     for (const table of config.tables) {
       const parts = await ch.rows(
         `SELECT sum(rows) AS rows, count() AS parts, uniqExact(partition) AS partitions, sum(bytes_on_disk) AS bytes,
@@ -198,7 +261,8 @@ export const bench = async (ch: ClickHouse, config: Config, outFile: string): Pr
         { params: { table, site: site1 } },
       );
       tables.push({
-        state, table,
+        state,
+        table,
         rows: num(parts[0], "rows"),
         pageViews: num(counts[0], "page_views"),
         site1PageViews: num(counts[0], "site1"),
@@ -221,7 +285,9 @@ export const bench = async (ch: ClickHouse, config: Config, outFile: string): Pr
     await ch.exec(`SYSTEM START MERGES ${table}`);
     const started = performance.now();
     console.log(`OPTIMIZE TABLE ${table} FINAL ...`);
-    await ch.exec(`OPTIMIZE TABLE ${table} FINAL`, { settings: { optimize_throw_if_noop: 0 } });
+    await ch.exec(`OPTIMIZE TABLE ${table} FINAL`, {
+      settings: { optimize_throw_if_noop: 0 },
+    });
     optimizeSeconds.set(table, (performance.now() - started) / 1000);
     console.log(`  took ${(optimizeSeconds.get(table) ?? 0).toFixed(0)} s`);
   }
@@ -231,11 +297,19 @@ export const bench = async (ch: ClickHouse, config: Config, outFile: string): Pr
   return { anchorMs, tables, measurements };
 };
 
-const complete = <T>(byMetric: Partial<Record<Metric, T>>): Record<Metric, T> => {
+const complete = <T>(
+  byMetric: Partial<Record<Metric, T>>,
+): Record<Metric, T> => {
   const get = (metric: Metric): T => {
     const value = byMetric[metric];
     if (value === undefined) throw new Error(`missing ${metric}`);
     return value;
   };
-  return { lcp: get("lcp"), inp: get("inp"), cls: get("cls"), fcp: get("fcp"), ttfb: get("ttfb") };
+  return {
+    lcp: get("lcp"),
+    inp: get("inp"),
+    cls: get("cls"),
+    fcp: get("fcp"),
+    ttfb: get("ttfb"),
+  };
 };

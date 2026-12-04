@@ -23,19 +23,19 @@ This folder is a throwaway spike, not part of the pnpm workspace: it has no depe
 
 ## Synthetic data
 
-| What | Distribution |
-| --- | --- |
-| Sites | 5 Sites with 40 / 25 / 15 / 12 / 8 % of Page Views (`SITE_SHARES`). Queries read Site 1, the biggest. |
-| Start times | Spread evenly over the last `SPAN_DAYS` (388 by default: 13 months minus a week, so nothing expires mid-run). |
-| Beacons per Page View | 1 (35 %), 2 (35 %), 3 (20 %), 4 (10 %), with `seq` 1, 2, 3, 4. Mean 2.05. |
-| TTFB | log-normal, median 350 ms, σ 0.8 |
-| FCP | TTFB + log-normal (median 800 ms, σ 0.6) |
-| LCP | FCP + log-normal (median 450 ms, σ 0.9); missing for half of Safari |
-| INP | log-normal, median 110 ms, σ 0.9; missing on 35 % (no interaction) and wherever LCP is |
-| CLS | 0 on 55 %, otherwise log-normal (median 0.03, σ 1.3), capped at 5 |
-| Earlier Beacons | No INP on `seq = 1`, 70 % of the final INP on later ones; CLS grows towards the final value |
-| Navigation Type | 80 % navigate, 6 % reload, 4 % back_forward (Hard Navigations: 90 %); 10 % bfcache, prerender or soft |
-| Dimensions | hostname (2 per Site), path (Zipf-like, ~20k per Site), device type, OS, browser, country (20, skewed to NL/DE/BE), Session on 40 % (consent) |
+| What                  | Distribution                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sites                 | 5 Sites with 40 / 25 / 15 / 12 / 8 % of Page Views (`SITE_SHARES`). Queries read Site 1, the biggest.                                         |
+| Start times           | Spread evenly over the last `SPAN_DAYS` (388 by default: 13 months minus a week, so nothing expires mid-run).                                 |
+| Beacons per Page View | 1 (35 %), 2 (35 %), 3 (20 %), 4 (10 %), with `seq` 1, 2, 3, 4. Mean 2.05.                                                                     |
+| TTFB                  | log-normal, median 350 ms, σ 0.8                                                                                                              |
+| FCP                   | TTFB + log-normal (median 800 ms, σ 0.6)                                                                                                      |
+| LCP                   | FCP + log-normal (median 450 ms, σ 0.9); missing for half of Safari                                                                           |
+| INP                   | log-normal, median 110 ms, σ 0.9; missing on 35 % (no interaction) and wherever LCP is                                                        |
+| CLS                   | 0 on 55 %, otherwise log-normal (median 0.03, σ 1.3), capped at 5                                                                             |
+| Earlier Beacons       | No INP on `seq = 1`, 70 % of the final INP on later ones; CLS grows towards the final value                                                   |
+| Navigation Type       | 80 % navigate, 6 % reload, 4 % back_forward (Hard Navigations: 90 %); 10 % bfcache, prerender or soft                                         |
+| Dimensions            | hostname (2 per Site), path (Zipf-like, ~20k per Site), device type, OS, browser, country (20, skewed to NL/DE/BE), Session on 40 % (consent) |
 
 The resulting p75s are about LCP 2.6 s, INP 200 ms, CLS 0.025, FCP 1.8 s and TTFB 600 ms: a plausible e-commerce Site.
 
@@ -54,20 +54,20 @@ To drop the OS page cache before each cold run the script needs root on the host
 
 ### Settings (environment variables)
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `SCENARIO` | `default` | Name of the results files |
-| `PAGE_VIEWS` | `50000000` | Page Views across all Sites |
-| `SPAN_DAYS` | `388` | Days of start times, ending now. Keep it under 13 months. |
-| `SITE_SHARES` | `0.40,0.25,0.15,0.12,0.08` | Share of Page Views per Site; must add up to 1 |
-| `CHUNK_PAGE_VIEWS` | `2000000` | Page Views per INSERT slice |
-| `TABLES` | `page_view,page_view_monthly` | Tables to load and query |
-| `SITE_TIME_ZONE` | `Europe/Amsterdam` | Time zone for Interval buckets |
-| `RUNS` | `5` | Timed runs per query, after one warm-up |
-| `CLICKHOUSE_URL` | `http://bench:bench@127.0.0.1:8123` | ClickHouse HTTP endpoint with credentials |
-| `BENCH_DATABASE` | `rum_spike` | Database to (re)create. **It is dropped at the start of `load`.** |
-| `CLICKHOUSE_VERSION` | `26.8.54.12` | Image tag for `compose.yaml` |
-| `BENCH_CPUS`, `BENCH_MEMORY` | unlimited | Caps for the container, e.g. `4` and `16g`, to emulate the target VM |
+| Variable                     | Default                             | Meaning                                                              |
+| ---------------------------- | ----------------------------------- | -------------------------------------------------------------------- |
+| `SCENARIO`                   | `default`                           | Name of the results files                                            |
+| `PAGE_VIEWS`                 | `50000000`                          | Page Views across all Sites                                          |
+| `SPAN_DAYS`                  | `388`                               | Days of start times, ending now. Keep it under 13 months.            |
+| `SITE_SHARES`                | `0.40,0.25,0.15,0.12,0.08`          | Share of Page Views per Site; must add up to 1                       |
+| `CHUNK_PAGE_VIEWS`           | `2000000`                           | Page Views per INSERT slice                                          |
+| `TABLES`                     | `page_view,page_view_monthly`       | Tables to load and query                                             |
+| `SITE_TIME_ZONE`             | `Europe/Amsterdam`                  | Time zone for Interval buckets                                       |
+| `RUNS`                       | `5`                                 | Timed runs per query, after one warm-up                              |
+| `CLICKHOUSE_URL`             | `http://bench:bench@127.0.0.1:8123` | ClickHouse HTTP endpoint with credentials                            |
+| `BENCH_DATABASE`             | `rum_spike`                         | Database to (re)create. **It is dropped at the start of `load`.**    |
+| `CLICKHOUSE_VERSION`         | `26.8.54.12`                        | Image tag for `compose.yaml`                                         |
+| `BENCH_CPUS`, `BENCH_MEMORY` | unlimited                           | Caps for the container, e.g. `4` and `16g`, to emulate the target VM |
 
 Examples:
 
