@@ -72,6 +72,9 @@ To drop the OS page cache before each cold run the script needs root on the host
 Examples:
 
 ```sh
+# The expected volume: 5M Page Views a month for 13 months, all on one Site
+SCENARIO=5m-month-one-site PAGE_VIEWS=64000000 SPAN_DAYS=388 SITE_SHARES=1 node src/main.ts all
+
 # The ticket's scenario: ~50M Page Views over 13 months
 SCENARIO=ticket-50m node src/main.ts all
 
