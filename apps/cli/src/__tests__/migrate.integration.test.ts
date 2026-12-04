@@ -1,7 +1,13 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { clickHouseEnv, startClickHouse } from "@rum/test-databases";
+import {
+  clickHouseEnv,
+  postgresEnv,
+  startClickHouse,
+  startPostgres,
+} from "@rum/test-databases";
 import type { StartedClickHouseContainer } from "@testcontainers/clickhouse";
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { Command } from "effect/cli";
 import { TestConsole } from "effect/testing";
@@ -9,11 +15,15 @@ import { beforeAll } from "vitest";
 import { rum } from "../rum.ts";
 
 let clickHouse: StartedClickHouseContainer;
+let postgres: StartedPostgreSqlContainer;
 
 beforeAll(async () => {
-  clickHouse = await startClickHouse();
+  [clickHouse, postgres] = await Promise.all([
+    startClickHouse(),
+    startPostgres(),
+  ]);
   return async () => {
-    await clickHouse.stop();
+    await Promise.all([clickHouse.stop(), postgres.stop()]);
   };
 });
 
@@ -26,7 +36,9 @@ const run = (...args: ReadonlyArray<string>) =>
         NodeServices.layer,
         Layer.fresh(TestConsole.layer), // only this run's lines
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: clickHouseEnv(clickHouse) }),
+          ConfigProvider.fromEnv({
+            env: { ...clickHouseEnv(clickHouse), ...postgresEnv(postgres) },
+          }),
         ),
       ),
     ),
@@ -49,10 +61,12 @@ const query = (sql: string) =>
 // The cases share one ClickHouse container and run in order, so each one
 // brings the database to the state it needs instead of relying on the other.
 describe("rum migrate", () => {
-  it.effect("creates the Page View table in an empty ClickHouse", () =>
+  it.effect("creates every table in empty databases", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* run("migrate"), [
         "ClickHouse: applied 0001_page_view",
+        "Postgres: applied 0002_user",
+        "Postgres: applied 0003_sign_in",
       ]);
 
       const table = yield* query("SHOW CREATE TABLE page_view FORMAT TSVRaw");
@@ -71,6 +85,7 @@ describe("rum migrate", () => {
 
       assert.deepStrictEqual(yield* run("migrate"), [
         "ClickHouse is up to date.",
+        "Postgres is up to date.",
       ]);
 
       const after = yield* query(
