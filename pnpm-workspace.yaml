@@ -4,6 +4,9 @@ packages:
 allowBuilds:
   # Installs the git hooks (skipped when CI is set).
   lefthook: true
+  # The Collector's build tool; its install script only verifies the binary
+  # from its platform package, which is already installed.
+  esbuild: false
   # Optional native speed-ups pulled in by Testcontainers' ssh2/gRPC deps; the
   # pure-JS fallbacks are enough for tests, so their install scripts never run.
   cpu-features: false
