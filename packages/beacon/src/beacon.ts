@@ -1,5 +1,12 @@
 import { Schema } from "effect";
 
+/** Random per Page View, the same in all of its Beacons. */
+export const PageViewId = Schema.String.pipe(
+  Schema.check(Schema.isUUID()),
+  Schema.brand("PageViewId"),
+);
+export type PageViewId = typeof PageViewId.Type;
+
 const NonNegative = Schema.Finite.pipe(
   Schema.check(Schema.isGreaterThanOrEqualTo(0)),
 );
@@ -7,13 +14,13 @@ const NonNegative = Schema.Finite.pipe(
 /**
  * One message from the Collector to ingest, carrying everything known about a
  * Page View so far (ADR 0004). This schema is the only definition of its
- * shape: ingest decodes with it, and the Collector uses `import type` only.
+ * shape: ingest decodes with it, and the Collector uses `import type` only,
+ * building `typeof Beacon.Encoded` (plain strings, no brands).
  */
 export const Beacon = Schema.Struct({
   /** The Site's key, as given to the Collector's init call. */
   siteKey: Schema.NonEmptyString,
-  /** Random per Page View, the same in all of its Beacons. */
-  pageViewId: Schema.String.pipe(Schema.check(Schema.isUUID())),
+  pageViewId: PageViewId,
   /** Rises with every Beacon of a Page View; the highest one wins. */
   seq: Schema.Int.pipe(
     Schema.check(Schema.isBetween({ minimum: 1, maximum: 2 ** 32 - 1 })),

@@ -1,2 +1,2 @@
-export { ClickhouseLive } from "./clickhouse-live.ts";
+export { ClickHouseLive } from "./clickhouse-live.ts";
 export { migrate } from "./migrate.ts";

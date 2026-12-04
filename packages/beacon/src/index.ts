@@ -1,1 +1,1 @@
-export { Beacon } from "./beacon.ts";
+export { Beacon, PageViewId } from "./beacon.ts";

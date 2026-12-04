@@ -2,7 +2,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { ClickhouseClient } from "@effect/sql-clickhouse";
 import { assert, it } from "@effect/vitest";
 import type { Beacon } from "@rum/beacon";
-import { ClickhouseLive, migrate } from "@rum/clickhouse";
+import { ClickHouseLive, migrate } from "@rum/clickhouse";
 import { clickHouseEnv, startClickHouse } from "@rum/test-databases";
 import type { StartedClickHouseContainer } from "@testcontainers/clickhouse";
 import { ConfigProvider, Effect, Layer, Schedule } from "effect";
@@ -21,7 +21,7 @@ const config = (env: Record<string, string> = {}) =>
 beforeAll(async () => {
   clickHouse = await startClickHouse();
   await Effect.runPromise(
-    migrate.pipe(Effect.provide(ClickhouseLive), Effect.provide(config())),
+    migrate.pipe(Effect.provide(ClickHouseLive), Effect.provide(config())),
   );
   return async () => {
     await clickHouse.stop();
@@ -32,7 +32,7 @@ beforeAll(async () => {
 const ingest = (env?: Record<string, string>) =>
   Ingest.pipe(
     Layer.provideMerge(NodeHttpServer.layerTest),
-    Layer.provideMerge(ClickhouseLive),
+    Layer.provideMerge(ClickHouseLive),
     Layer.provide(config(env)),
   );
 
@@ -66,7 +66,13 @@ const eventually = <A, E, R>(
 
 const startTime = Date.UTC(2026, 11, 3, 10, 0, 0, 250);
 
-const beacon = (pageViewId: string, seq: number, metrics: Partial<Beacon>) =>
+type BeaconJson = typeof Beacon.Encoded;
+
+const beacon = (
+  pageViewId: string,
+  seq: number,
+  metrics: Partial<BeaconJson>,
+) =>
   ({
     siteKey: "any-site-key",
     pageViewId,
@@ -76,7 +82,7 @@ const beacon = (pageViewId: string, seq: number, metrics: Partial<Beacon>) =>
     path: "/products/42",
     navigationType: "navigate",
     ...metrics,
-  }) satisfies Beacon;
+  }) satisfies BeaconJson;
 
 it.effect(
   "three Beacons for one Page View read back as one row with the newest values",
