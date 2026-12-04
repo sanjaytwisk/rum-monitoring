@@ -77,6 +77,9 @@ SCENARIO=ticket-50m node src/main.ts all
 
 # ADR 0011's volume (~50M Page Views a month), all on one Site, 4 months, planned table only
 SCENARIO=adr0011-one-site PAGE_VIEWS=200000000 SPAN_DAYS=120 SITE_SHARES=1 TABLES=page_view RUNS=3 node src/main.ts all
+
+# The same with monthly partitions (run separately: both tables at once need ~55 GiB of free disk)
+SCENARIO=adr0011-one-site-monthly PAGE_VIEWS=200000000 SPAN_DAYS=120 SITE_SHARES=1 TABLES=page_view_monthly RUNS=3 node src/main.ts all
 ```
 
 Disk: about 55 bytes per Beacon row unmerged, so ~5.5 GiB per table for the 50M scenario, and ~21 GiB for the 200M one. `OPTIMIZE … FINAL` needs room for one extra copy of the merged table while it runs.
