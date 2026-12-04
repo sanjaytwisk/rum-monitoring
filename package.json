@@ -11,6 +11,8 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "build": "turbo run build",
+    "dev": "turbo run dev",
+    "rum": "node --env-file-if-exists=.env.dev apps/cli/src/main.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

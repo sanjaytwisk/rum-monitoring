@@ -13,7 +13,9 @@ export const migrate = Command.make(
       yield* Console.log("ClickHouse is up to date.");
     }
     for (const [id, name] of applied) {
-      yield* Console.log(`ClickHouse: applied ${id}_${name}`);
+      yield* Console.log(
+        `ClickHouse: applied ${String(id).padStart(4, "0")}_${name}`,
+      );
     }
   }),
 ).pipe(Command.withDescription("Apply pending database migrations"));
