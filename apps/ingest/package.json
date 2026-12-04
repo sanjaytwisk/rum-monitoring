@@ -13,12 +13,15 @@
     "@effect/sql-clickhouse": "4.2.0",
     "@rum/beacon": "workspace:*",
     "@rum/clickhouse": "workspace:*",
+    "@rum/postgres": "workspace:*",
+    "@rum/site": "workspace:*",
     "effect": "4.2.0"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.0",
     "@rum/test-databases": "workspace:*",
     "@testcontainers/clickhouse": "12.2.2",
+    "@testcontainers/postgresql": "12.2.2",
     "@types/node": "26.6.11",
     "vitest": "5.1.2"
   }

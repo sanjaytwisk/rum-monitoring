@@ -261,6 +261,12 @@ importers:
       '@rum/clickhouse':
         specifier: workspace:*
         version: link:../../packages/clickhouse
+      '@rum/postgres':
+        specifier: workspace:*
+        version: link:../../packages/postgres
+      '@rum/site':
+        specifier: workspace:*
+        version: link:../../packages/site
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -272,6 +278,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/test-databases
       '@testcontainers/clickhouse':
+        specifier: 12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)
+      '@testcontainers/postgresql':
         specifier: 12.2.2
         version: 12.2.2(bare-buffer@3.7.4)
       '@types/node':
