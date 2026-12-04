@@ -62,7 +62,7 @@ export const BeaconRoute = HttpRouter.add(
       (hostname) => matchesHostname(site.hostnamePatterns, hostname),
     );
     if (!fromAllowedHostname) {
-      return yield* new BeaconRejected({ reason: "origin" });
+      return yield* new BeaconRejected({ reason: "origin_not_allowed" });
     }
 
     yield* buffer.add(pageViewRow(site.id, beacon));

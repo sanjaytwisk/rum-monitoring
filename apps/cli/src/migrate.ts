@@ -4,7 +4,7 @@ import { Console, Effect } from "effect";
 import { Command } from "effect/cli";
 
 /** Prints what one database's migrator did. */
-const report = Effect.fn(function* (
+const reportApplied = Effect.fn(function* (
   database: string,
   applied: ReadonlyArray<readonly [id: number, name: string]>,
 ) {
@@ -22,11 +22,11 @@ export const migrate = Command.make(
   "migrate",
   {},
   Effect.fn(function* () {
-    yield* report(
+    yield* reportApplied(
       "ClickHouse",
       yield* migrateClickHouse.pipe(Effect.provide(ClickHouseLive)),
     );
-    yield* report(
+    yield* reportApplied(
       "Postgres",
       yield* migratePostgres.pipe(Effect.provide(PostgresLive)),
     );

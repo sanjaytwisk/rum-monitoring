@@ -25,7 +25,10 @@ export const siteCreate = Command.make(
   Effect.fn(function* ({ name, hostnamePatterns, timeZone }) {
     const site = yield* createSite({
       name,
-      hostnamePatterns,
+      // Hostnames are case-insensitive; browsers send them in lowercase.
+      hostnamePatterns: hostnamePatterns.map((pattern) =>
+        pattern.toLowerCase(),
+      ),
       ...Option.match(timeZone, {
         onNone: () => ({}),
         onSome: (zone) => ({ timeZone: zone }),

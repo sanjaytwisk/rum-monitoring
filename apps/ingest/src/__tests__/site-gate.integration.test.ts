@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { createSite, type Site } from "@rum/site";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { beforeAll } from "vitest";
 import {
@@ -98,7 +99,7 @@ it.effect(
   "rejects a Beacon whose Origin matches none of its Site's hostname patterns with 403, and counts it",
   () =>
     Effect.gen(function* () {
-      const before = yield* rejected("origin");
+      const before = yield* rejected("origin_not_allowed");
       const origins = [
         "https://evil.example",
         "https://shop.example", // *.shop.example covers subdomains only
@@ -116,7 +117,10 @@ it.effect(
         assert.strictEqual(status, 403, String(origin));
       }
 
-      assert.strictEqual(yield* rejected("origin"), before + origins.length);
+      assert.strictEqual(
+        yield* rejected("origin_not_allowed"),
+        before + origins.length,
+      );
     }).pipe(Effect.provide(ingest(env))),
 );
 
@@ -163,4 +167,24 @@ it.effect("accepts a Beacon from any subdomain of a wildcard pattern", () =>
       assert.strictEqual(status, 204, origin);
     }
   }).pipe(Effect.provide(ingest(env))),
+);
+
+// Last: it leaves a malformed Site row behind.
+it.effect("still serves every other Site when one Site row is malformed", () =>
+  Effect.gen(function* () {
+    yield* Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`
+        INSERT INTO site (name, time_zone, hostname_patterns)
+        VALUES ('Edited by hand', 'Mars/Olympus_Mons', ARRAY['broken.example'])
+      `;
+    }).pipe(Effect.provide(postgres(env)));
+
+    const status = yield* send(
+      beacon(shop.key, crypto.randomUUID(), 1),
+      shopOrigin,
+    ).pipe(Effect.provide(ingest(env)));
+
+    assert.strictEqual(status, 204);
+  }),
 );

@@ -90,6 +90,24 @@ describe("rum site create", () => {
     }),
   );
 
+  it.effect(
+    "stores hostname patterns in lowercase, as browsers send them",
+    () =>
+      Effect.gen(function* () {
+        const [key] = yield* run(
+          "site",
+          "create",
+          "--name",
+          "Shouty",
+          "--hostname",
+          "*.Shouty.EXAMPLE",
+        );
+
+        const site = (yield* sites()).find((each) => each.key === key);
+        assert.deepStrictEqual(site?.hostnamePatterns, ["*.shouty.example"]);
+      }),
+  );
+
   it.effect("gives every Site its own key", () =>
     Effect.gen(function* () {
       const create = run(

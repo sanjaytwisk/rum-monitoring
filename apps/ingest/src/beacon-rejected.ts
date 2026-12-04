@@ -3,7 +3,7 @@ import { HttpServerResponse } from "effect/http";
 
 /** Why ingest turned a Beacon away. */
 export type RejectionReason =
-  "too_large" | "invalid" | "unknown_site_key" | "origin";
+  "too_large" | "invalid" | "unknown_site_key" | "origin_not_allowed";
 
 /** A Beacon ingest will not store. Counted by reason, never logged (ADR 0012). */
 export class BeaconRejected extends Data.TaggedError("BeaconRejected")<{
@@ -16,15 +16,15 @@ export const beaconsRejected = Metric.counter("ingest_beacons_rejected", {
   incremental: true,
 });
 
-const status: Record<RejectionReason, number> = {
+const statusByReason: Record<RejectionReason, number> = {
   too_large: 413,
   invalid: 400,
   unknown_site_key: 403,
-  origin: 403,
+  origin_not_allowed: 403,
 };
 
 /** Counts the rejection and answers it with an empty 4xx. */
 export const respondToRejection = ({ reason }: BeaconRejected) =>
   Metric.update(Metric.withAttributes(beaconsRejected, { reason }), 1).pipe(
-    Effect.as(HttpServerResponse.empty({ status: status[reason] })),
+    Effect.as(HttpServerResponse.empty({ status: statusByReason[reason] })),
   );
