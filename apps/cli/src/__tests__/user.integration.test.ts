@@ -105,7 +105,7 @@ describe("rum user", () => {
         "--email",
         "alan@example.com",
         "--password",
-        "old password",
+        "the old passphrase",
       );
 
       const lines = yield* run(
@@ -114,17 +114,17 @@ describe("rum user", () => {
         "--email",
         "Alan@example.com",
         "--password",
-        "new password",
+        "the new passphrase",
       );
 
       assert.deepStrictEqual(lines, [
         "Reset the password of Alan@example.com.",
       ]);
       const old = yield* Effect.flip(
-        signInAs("alan@example.com", "old password"),
+        signInAs("alan@example.com", "the old passphrase"),
       );
       assert.instanceOf(old, WrongCredentials);
-      const user = yield* signInAs("alan@example.com", "new password");
+      const user = yield* signInAs("alan@example.com", "the new passphrase");
       assert.strictEqual(user.email, "alan@example.com");
     }),
   );

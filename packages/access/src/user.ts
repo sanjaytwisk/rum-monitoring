@@ -19,11 +19,22 @@ export const Email = Schema.String.pipe(
   ),
 );
 
-/** A new password: long enough that a sign-in form is worth guarding. */
+// NIST SP 800-63B for password-only sign-in: no rules about kinds of
+// character, at least 15 characters, and a cap so a huge password can't tie up
+// argon2 hashing while still leaving room for passphrases.
+const minPasswordLength = 15;
+const maxPasswordLength = 128;
+
+/** A new password, as NIST SP 800-63B asks of password-only sign-in. */
 export const NewPassword = Schema.RedactedFromValue(
   Schema.String.pipe(
     Schema.check(
-      Schema.isMinLength(8, { message: "Expected at least 8 characters" }),
+      Schema.isMinLength(minPasswordLength, {
+        message: `Expected at least ${minPasswordLength} characters`,
+      }),
+      Schema.isMaxLength(maxPasswordLength, {
+        message: `Expected at most ${maxPasswordLength} characters`,
+      }),
     ),
   ),
 );
