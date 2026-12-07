@@ -53,8 +53,14 @@ export const signIn = Effect.fn("signIn")(function* (input: {
   }
 
   const token = yield* newSignInToken;
-  const expiresAt = DateTime.add(yield* DateTime.now, signInLength);
+  const now = yield* DateTime.now;
+  const expiresAt = DateTime.add(now, signInLength);
+  // Expired sign-ins are deleted here rather than by a background job: every
+  // sign-in that starts tidies up after the ones that ran out.
   yield* sql`
+    WITH expired AS (
+      DELETE FROM sign_in WHERE expires_at <= ${DateTime.toDate(now)}
+    )
     INSERT INTO sign_in (token_hash, user_id, expires_at)
     VALUES (${hashSignInToken(token)}, ${user.id}, ${DateTime.toDate(expiresAt)})
   `;

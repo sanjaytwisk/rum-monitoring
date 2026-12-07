@@ -3,6 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { PostgresLive, migrate } from "@rum/postgres";
 import { postgresEnv, startPostgres } from "@rum/test-databases";
 import { ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import {
   EmailTaken,
@@ -124,6 +125,26 @@ layer(TestPostgres, { excludeTestServices: true, timeout: "2 minutes" })(
 
         yield* TestClock.adjust("1 day");
         assert.instanceOf(yield* Effect.flip(signedInUser(token)), NotSignedIn);
+      }).pipe(Effect.provide(TestClock.layer())),
+    );
+
+    it.effect("starting a sign-in deletes the ones that expired", () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const user = yield* createUser({
+          email: "margaret@example.com",
+          password,
+          role: "admin",
+        });
+        yield* signIn({ email: "margaret@example.com", password });
+
+        yield* TestClock.adjust("15 days");
+        yield* signIn({ email: "margaret@example.com", password });
+
+        const rows = yield* sql`
+          SELECT 1 FROM sign_in WHERE user_id = ${user.id}
+        `;
+        assert.strictEqual(rows.length, 1);
       }).pipe(Effect.provide(TestClock.layer())),
     );
 
