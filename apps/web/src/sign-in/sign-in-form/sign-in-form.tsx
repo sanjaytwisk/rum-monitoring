@@ -2,13 +2,9 @@ import { Button, TextField } from "@rum/ui";
 import { useHydrated, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
+import { formText } from "../../form/index.ts";
 import { signInFn } from "../sign-in-fn.ts";
 import styles from "./sign-in-form.module.css";
-
-const formText = (form: FormData, name: string) => {
-  const value = form.get(name);
-  return typeof value === "string" ? value : "";
-};
 
 /** Email and password, and the one error both mistakes share. */
 export function SignInForm() {
