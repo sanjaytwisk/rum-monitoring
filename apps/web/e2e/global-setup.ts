@@ -23,13 +23,17 @@ const freePort = async () => {
   return address.port;
 };
 
+// Poll every quarter second for up to a minute while the dev server starts.
+const startupPollInterval = 250;
+const startupPollAttempts = 240;
+
 const waitUntilUp = async (url: string) => {
-  for (let attempt = 0; attempt < 240; attempt++) {
+  for (let attempt = 0; attempt < startupPollAttempts; attempt++) {
     try {
       await fetch(url, { redirect: "manual" });
       return;
     } catch {
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise((resolve) => setTimeout(resolve, startupPollInterval));
     }
   }
   throw new Error(`${url} did not start`);
