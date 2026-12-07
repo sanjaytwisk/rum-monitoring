@@ -17,18 +17,16 @@ const password = Flag.String("password").pipe(
   Flag.withSchema(NewPassword),
 );
 
+const admin = Flag.Boolean("admin").pipe(
+  Flag.withDescription("Make the User an Admin instead of a Member"),
+  Flag.withDefault(false),
+);
+
 const roleNames = { admin: "Admin", member: "Member" } as const;
 
 const create = Command.make(
   "create",
-  {
-    email,
-    password,
-    admin: Flag.Boolean("admin").pipe(
-      Flag.withDescription("Make the User an Admin instead of a Member"),
-      Flag.withDefault(false),
-    ),
-  },
+  { email, password, admin },
   Effect.fn(function* (input) {
     const user = yield* createUser({
       ...input,
