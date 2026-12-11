@@ -7,7 +7,7 @@
     "build": "vite build",
     "typecheck": "tsc",
     "lint": "oxlint",
-    "test": "playwright install ${CI:+--with-deps} chromium && playwright test"
+    "test": "playwright test"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

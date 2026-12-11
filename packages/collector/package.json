@@ -9,7 +9,7 @@
     "build": "esbuild src/index.ts --bundle --format=esm --target=es2020 --outfile=dist/collector.js",
     "typecheck": "tsc",
     "lint": "oxlint",
-    "test": "playwright install ${CI:+--with-deps} chromium webkit firefox && playwright test"
+    "test": "playwright test"
   },
   "dependencies": {
     "web-vitals": "6.2.3"

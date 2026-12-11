@@ -10,6 +10,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "browsers": "pnpm --filter @rum/collector exec playwright install ${CI:+--with-deps} chromium webkit firefox",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "rum": "node --env-file-if-exists=.env.dev apps/cli/src/main.ts",
