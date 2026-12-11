@@ -24,25 +24,38 @@ const admin = Flag.Boolean("admin").pipe(
 
 const roleNames = { admin: "Admin", member: "Member" } as const;
 
+const createAndReport = Effect.fn("createAndReport")(function* (input: {
+  readonly email: string;
+  readonly password: Redacted.Redacted;
+  readonly admin: boolean;
+}) {
+  const user = yield* createUser({
+    ...input,
+    role: input.admin ? "admin" : "member",
+  }).pipe(Effect.provide(PostgresLive));
+  yield* Console.log(`Created ${roleNames[user.role]} ${user.email}.`);
+});
+
+const resetPasswordAndReport = Effect.fn("resetPasswordAndReport")(
+  function* (input: {
+    readonly email: string;
+    readonly password: Redacted.Redacted;
+  }) {
+    yield* resetPassword(input).pipe(Effect.provide(PostgresLive));
+    yield* Console.log(`Reset the password of ${input.email}.`);
+  },
+);
+
 const create = Command.make(
   "create",
   { email, password, admin },
-  Effect.fn(function* (input) {
-    const user = yield* createUser({
-      ...input,
-      role: input.admin ? "admin" : "member",
-    }).pipe(Effect.provide(PostgresLive));
-    yield* Console.log(`Created ${roleNames[user.role]} ${user.email}.`);
-  }),
+  createAndReport,
 ).pipe(Command.withDescription("Create a User who can sign in"));
 
 const resetPasswordCommand = Command.make(
   "reset-password",
   { email, password },
-  Effect.fn(function* (input) {
-    yield* resetPassword(input).pipe(Effect.provide(PostgresLive));
-    yield* Console.log(`Reset the password of ${input.email}.`);
-  }),
+  resetPasswordAndReport,
 ).pipe(
   Command.withDescription(
     "Set a new password for a User and sign them out everywhere",
