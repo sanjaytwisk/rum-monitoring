@@ -21,6 +21,7 @@ const config = (env: Record<string, string>) =>
 /**
  * Starts throwaway ClickHouse and Postgres, migrated, and returns the
  * environment that reaches them. Call it in `beforeAll` and return its stop.
+ * A test that needs a database to go away can stop either one early.
  */
 export const startDatabases = async () => {
   const [clickHouse, postgres] = await Promise.all([
@@ -36,22 +37,35 @@ export const startDatabases = async () => {
   );
   return {
     env,
+    stopClickHouse: async () => {
+      await clickHouse.stop();
+    },
+    stopPostgres: async () => {
+      await postgres.stop();
+    },
+    // Settles rather than throws, as a test may have stopped one already.
     stop: async () => {
-      await Promise.all([clickHouse.stop(), postgres.stop()]);
+      await Promise.allSettled([clickHouse.stop(), postgres.stop()]);
     },
   };
 };
 
 /**
  * Ingest on a random port with real ClickHouse and Postgres and the test's
- * Clock. Both database clients stay available to the test.
+ * Clock. Both database clients stay available to the test. Each ingest counts
+ * into its own metric registry, as a fresh process would.
  */
 export const ingest = (env: Record<string, string>) =>
   Ingest.pipe(
     Layer.provideMerge(NodeHttpServer.layerTest),
     Layer.provideMerge(Layer.mergeAll(ClickHouseLive, PostgresLive)),
+    Layer.provideMerge(Layer.sync(Metric.MetricRegistry, () => new Map())),
     Layer.provide(config(env)),
   );
+
+/** Real ClickHouse alone, for reading what ingest wrote after it stopped. */
+export const clickHouse = (env: Record<string, string>) =>
+  ClickHouseLive.pipe(Layer.provide(config(env)));
 
 /** Real Postgres alone, for setting up Sites before ingest starts. */
 export const postgres = (env: Record<string, string>) =>
@@ -59,6 +73,33 @@ export const postgres = (env: Record<string, string>) =>
 
 /** The Origin a browser on `www.example.com` sends. */
 export const exampleOrigin = "https://www.example.com";
+
+/** GETs a path, and returns the status and the body. */
+export const get = (path: string) =>
+  HttpClient.get(path).pipe(
+    Effect.flatMap((response) =>
+      Effect.map(response.text, (text) => ({ status: response.status, text })),
+    ),
+  );
+
+/**
+ * The samples `/metrics` exposes, by series as Prometheus writes it, such as
+ * `ingest_beacons_rejected{reason="invalid"}`.
+ */
+export const metrics = get("/metrics").pipe(
+  Effect.map(
+    ({ text }) =>
+      new Map(
+        text
+          .split("\n")
+          .filter((line) => line !== "" && !line.startsWith("#"))
+          .map((line) => {
+            const at = line.lastIndexOf(" ");
+            return [line.slice(0, at), Number(line.slice(at + 1))] as const;
+          }),
+      ),
+  ),
+);
 
 /** POSTs a raw body as the Collector does, and returns the status. */
 export const sendText = (body: string, origin: string | undefined) =>
