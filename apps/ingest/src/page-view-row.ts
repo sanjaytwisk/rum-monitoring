@@ -1,12 +1,14 @@
 import type { Beacon, PageViewId } from "@rum/beacon";
+import type { SiteId } from "@rum/site";
+import { truncate } from "./truncate.ts";
 
-// Site keys are not resolved to Sites yet, so every row goes to this one
-// placeholder Site. The ticket that gates ingest on known Sites replaces it.
-const unresolvedSite = "00000000-0000-0000-0000-000000000000";
+// The longest a DNS hostname can be, and a path long enough for any real page.
+const maxHostname = 253;
+const maxPath = 2_048;
 
 /** A row of the ClickHouse `page_view` table, as inserted. */
 export interface PageViewRow {
-  readonly site: string;
+  readonly site: SiteId;
   readonly page_view_id: PageViewId;
   readonly seq: number;
   /** Decimal epoch seconds: ClickHouse reads a JSON number as whole seconds. */
@@ -25,13 +27,14 @@ export interface PageViewRow {
 const decimalSeconds = (epochMs: number): string =>
   `${Math.floor(epochMs / 1000)}.${String(epochMs % 1000).padStart(3, "0")}`;
 
-export const pageViewRow = (beacon: Beacon): PageViewRow => ({
-  site: unresolvedSite,
+/** The row for a Beacon of this Site. */
+export const pageViewRow = (site: SiteId, beacon: Beacon): PageViewRow => ({
+  site,
   page_view_id: beacon.pageViewId,
   seq: beacon.seq,
   start_time: decimalSeconds(beacon.startTime),
-  hostname: beacon.hostname,
-  path: beacon.path,
+  hostname: truncate(beacon.hostname, maxHostname),
+  path: truncate(beacon.path, maxPath),
   navigation_type: beacon.navigationType,
   lcp: beacon.lcp ?? null,
   inp: beacon.inp ?? null,
