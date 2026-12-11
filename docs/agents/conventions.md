@@ -44,6 +44,10 @@ chart-skeleton/
     └── chart-skeleton.test.tsx
 ```
 
+## CLI commands
+
+- **Flags and the handler are defined on their own, above `Command.make`**: each flag in its own `const`, and the handler as a named `Effect.fn`. `Command.make` then only puts them together (`Command.make("create", { name, hostnamePatterns }, create)`), so a command reads at a glance.
+
 ## Seams and I/O
 
 Use the `codebase-design` skill's vocabulary (module, interface, seam, adapter, depth).
