@@ -115,5 +115,9 @@ _Avoid_: notification, alarm
 A person who can sign in to the dashboard. Every User has a Role and can see every Site.
 _Avoid_: account, member (for the person)
 
+**Sign-in**:
+A User being signed in to the dashboard in one browser, from signing in with email and password until they sign out or it expires two weeks later. It is never called a Session, which belongs to visitors.
+_Avoid_: session, login
+
 **Role**:
 What a User may change. An Admin manages Users, Sites, Label Rules, Field Definitions and retention. A Member creates Dashboards, Segments and Budgets.

@@ -1,0 +1,25 @@
+{
+  "name": "@rum/access",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "oxlint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "2.2.2",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@effect/vitest": "4.2.0",
+    "@rum/postgres": "workspace:*",
+    "@rum/test-databases": "workspace:*",
+    "@types/node": "26.6.11",
+    "vitest": "5.1.2"
+  }
+}
