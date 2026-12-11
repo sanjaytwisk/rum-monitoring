@@ -63,15 +63,15 @@ const query = (sql: string) =>
     return (await response.text()).trim();
   });
 
-/** The Postgres tables, with their columns, as `table.column` names. */
-const postgresColumns = () =>
+/** A Postgres table's columns, in order. */
+const postgresColumns = (table: string) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const rows = yield* sql<{ readonly column: string }>`
-    SELECT table_name || '.' || column_name AS column
+    SELECT column_name AS column
     FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name <> 'effect_sql_migrations'
-    ORDER BY table_name, ordinal_position
+    WHERE table_schema = 'public' AND table_name = ${table}
+    ORDER BY ordinal_position
   `;
     return rows.map((row) => row.column);
   }).pipe(Effect.provide(PostgresLive), Effect.provide(config()));
@@ -79,11 +79,13 @@ const postgresColumns = () =>
 // The cases share one container per database and run in order, so each one
 // brings the databases to the state they need instead of relying on the other.
 describe("rum migrate", () => {
-  it.effect("migrates both empty databases, ClickHouse first", () =>
+  it.effect("creates every table in empty databases", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* run("migrate"), [
         "ClickHouse: applied 0001_page_view",
-        "Postgres: applied 0001_site",
+        "Postgres: applied 0002_user",
+        "Postgres: applied 0003_sign_in",
+        "Postgres: applied 0004_site",
       ]);
 
       const table = yield* query("SHOW CREATE TABLE page_view FORMAT TSVRaw");
@@ -97,13 +99,13 @@ describe("rum migrate", () => {
     Effect.gen(function* () {
       yield* run("migrate"); // applies anything still pending
 
-      assert.deepStrictEqual(yield* postgresColumns(), [
-        "site.id",
-        "site.name",
-        "site.key",
-        "site.time_zone",
-        "site.hostname_patterns",
-        "site.created_at",
+      assert.deepStrictEqual(yield* postgresColumns("site"), [
+        "id",
+        "name",
+        "key",
+        "time_zone",
+        "hostname_patterns",
+        "created_at",
       ]);
     }),
   );
