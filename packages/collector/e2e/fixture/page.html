@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Collector fixture</title>
+  </head>
+  <body>
+    <h1>A Site that embeds the Collector</h1>
+    <p>
+      Enough text for the browser to paint and pick a largest contentful
+      element.
+    </p>
+    <button id="slow" type="button">Slow button</button>
+    <script type="module">
+      import { init } from "/collector.js";
+
+      // A slow handler, so that the click is an interaction worth an INP.
+      document.getElementById("slow").addEventListener("click", () => {
+        const end = performance.now() + 120;
+        while (performance.now() < end);
+      });
+
+      init({ siteKey: "fixture-site-key", ingestUrl: "__INGEST_URL__" });
+    </script>
+  </body>
+</html>

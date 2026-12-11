@@ -6,7 +6,12 @@
       "dependsOn": ["^typecheck"]
     },
     "lint": {},
-    "test": {},
+    "test": {
+      "dependsOn": ["//#browsers"]
+    },
+    "//#browsers": {
+      "cache": false
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
