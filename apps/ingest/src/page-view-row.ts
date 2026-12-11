@@ -1,11 +1,11 @@
 import type { Beacon, PageViewId } from "@rum/beacon";
 import type { SiteId } from "@rum/site";
-import { redactEmails } from "./redact-emails.ts";
+import { Option } from "effect";
+import { pagePath } from "./page-path.ts";
 import { truncate } from "./truncate.ts";
 
-// The longest a DNS hostname can be, and a path long enough for any real page.
+// The longest a DNS hostname can be.
 const maxHostname = 253;
-const maxPath = 2_048;
 
 /** A row of the ClickHouse `page_view` table, as inserted. */
 export interface PageViewRow {
@@ -32,34 +32,36 @@ export interface PageViewRow {
 const decimalSeconds = (epochMs: number): string =>
   `${Math.floor(epochMs / 1000)}.${String(epochMs % 1000).padStart(3, "0")}`;
 
-/** The Dimensions ingest derives from the request rather than the Beacon. */
-export type RequestDimensions = Pick<
-  PageViewRow,
-  "browser" | "os" | "device_type" | "country"
->;
-
 /**
- * The path, kept, without anything from a `?` or `#` on: the Collector strips
- * the query string, and ingest discards one that gets through (ADR 0003).
+ * What ingest knows about the visitor from the request rather than the Beacon:
+ * all it keeps of the User-Agent and IP address. An unknown value is stored
+ * as an empty string.
  */
-const withoutQuery = (path: string): string => path.replace(/[?#].*$/s, "");
+export interface Visitor {
+  readonly browser: string;
+  readonly os: string;
+  readonly deviceType: string;
+  /** ISO 3166-1 alpha-2, from GeoIP. */
+  readonly country: Option.Option<string>;
+}
 
 /** The row for a Beacon of this Site. */
 export const pageViewRow = (
   site: SiteId,
   beacon: Beacon,
-  dimensions: RequestDimensions,
+  visitor: Visitor,
 ): PageViewRow => ({
   site,
   page_view_id: beacon.pageViewId,
   seq: beacon.seq,
   start_time: decimalSeconds(beacon.startTime),
   hostname: truncate(beacon.hostname, maxHostname),
-  // Redacted before trimming, so that trimming can't cut an address short of
-  // what the pattern recognises.
-  path: truncate(redactEmails(withoutQuery(beacon.path)), maxPath),
+  path: pagePath(beacon.path),
   navigation_type: beacon.navigationType,
-  ...dimensions,
+  browser: visitor.browser,
+  os: visitor.os,
+  device_type: visitor.deviceType,
+  country: Option.getOrElse(visitor.country, () => ""),
   lcp: beacon.lcp ?? null,
   inp: beacon.inp ?? null,
   cls: beacon.cls ?? null,

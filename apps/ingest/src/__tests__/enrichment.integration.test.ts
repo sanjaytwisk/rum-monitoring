@@ -100,19 +100,27 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const before = yield* rejected("bot");
-      const id = crypto.randomUUID();
+      // A known crawler, and a client that sends no User-Agent at all.
+      const bots = [googlebot, ""].map((userAgent) => ({
+        userAgent,
+        id: crypto.randomUUID(),
+      }));
 
-      const status = yield* send(beacon(id), exampleOrigin, {
-        "user-agent": googlebot,
-      });
+      for (const { userAgent, id } of bots) {
+        const status = yield* send(beacon(id), exampleOrigin, {
+          "user-agent": userAgent,
+        });
+        assert.strictEqual(status, 204, userAgent);
+      }
 
-      assert.strictEqual(status, 204);
-      assert.strictEqual(yield* rejected("bot"), before + 1);
+      assert.strictEqual(yield* rejected("bot"), before + bots.length);
       yield* TestClock.adjust("1 second");
-      // A real visitor's Beacon sent after the bot's is written in the same or
-      // a later batch, so once it is stored the bot's would be too.
+      // A real visitor's Beacon sent after the bots' is written in the same
+      // or a later batch, so once it is stored theirs would be too.
       yield* storedFrom({});
-      assert.deepStrictEqual(yield* storedPageView(id), []);
+      for (const { id } of bots) {
+        assert.deepStrictEqual(yield* storedPageView(id), []);
+      }
     }).pipe(Effect.provide(ingest(env))),
 );
 
@@ -131,6 +139,27 @@ it.effect("stores [email] in place of each email address in the path", () =>
       assert.strictEqual(row?.["path"], stored, sent);
     }
   }).pipe(Effect.provide(ingest(env))),
+);
+
+it.effect(
+  "answers a Beacon with a long path that holds no email address at once",
+  () =>
+    Effect.gen(function* () {
+      const id = crypto.randomUUID();
+      const path = `/${"a".repeat(60_000)}`;
+
+      // Ingest builds the row, path redaction included, before it answers.
+      const started = performance.now();
+      assert.strictEqual(yield* send(beacon(id, { path })), 204);
+      assert.isBelow(performance.now() - started, 1_000);
+
+      yield* TestClock.adjust("1 second");
+      const [row] = yield* eventually(
+        storedPageView(id),
+        (rows) => rows.length > 0,
+      );
+      assert.strictEqual(row?.["path"], path.slice(0, 2_048));
+    }).pipe(Effect.provide(ingest(env))),
 );
 
 it.effect(

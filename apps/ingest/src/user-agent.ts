@@ -3,7 +3,10 @@ import { isbot } from "isbot";
 
 /** What ingest keeps of a User-Agent string, which itself is discarded. */
 export interface UserAgent {
-  /** A known crawler, monitor or other bot, whose Beacons are not stored. */
+  /**
+   * A known crawler, monitor or other bot, or a client that sends no
+   * User-Agent, which no browser does. Its Beacons are not stored.
+   */
   readonly isBot: boolean;
   /** Such as `Chrome` or `Safari`, without a version; empty when unknown. */
   readonly browser: string;
@@ -16,7 +19,7 @@ export interface UserAgent {
 /** Reads the browser, OS and device type from a request's User-Agent. */
 export const parseUserAgent = (userAgent: string | undefined): UserAgent => {
   if (userAgent === undefined || userAgent === "") {
-    return { isBot: false, browser: "", os: "", deviceType: "" };
+    return { isBot: true, browser: "", os: "", deviceType: "" };
   }
   const { browser, os, platform } = parse(userAgent);
   return {

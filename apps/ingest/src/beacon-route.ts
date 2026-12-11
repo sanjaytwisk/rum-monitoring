@@ -92,14 +92,7 @@ export const BeaconRoute = HttpRouter.add(
     }
     const country = Option.flatMap(request.remoteAddress, geoIp.country);
 
-    yield* buffer.add(
-      pageViewRow(site.id, beacon, {
-        browser: userAgent.browser,
-        os: userAgent.os,
-        device_type: userAgent.deviceType,
-        country: Option.getOrElse(country, () => ""),
-      }),
-    );
+    yield* buffer.add(pageViewRow(site.id, beacon, { ...userAgent, country }));
     return HttpServerResponse.empty({ status: 204 });
   }).pipe(
     Effect.catchTag("BeaconRejected", respondToRejection),
