@@ -7,10 +7,12 @@ import {
   onTTFB,
   type MetricType,
 } from "web-vitals";
+import { hasConsent } from "./consent.ts";
 import { guarded } from "./guarded.ts";
 import { navigationType } from "./navigation-type.ts";
-import { newPageViewId } from "./page-view-id.ts";
+import { randomId } from "./random-id.ts";
 import { sendBeacon } from "./send-beacon.ts";
+import { continueSession } from "./session.ts";
 
 type BeaconJson = typeof Beacon.Encoded;
 type MetricKey = "lcp" | "inp" | "cls" | "fcp" | "ttfb";
@@ -48,7 +50,7 @@ export const observePageView = ({
 }: PageViewOptions): void => {
   const pageView: Omit<BeaconJson, "seq"> = {
     siteKey,
-    pageViewId: newPageViewId(),
+    pageViewId: randomId(),
     startTime: Math.round(performance.timeOrigin),
     hostname: location.hostname,
     // `pathname` never holds the query string or the fragment.
@@ -58,10 +60,26 @@ export const observePageView = ({
   const metrics: { [Key in MetricKey]?: number } = {};
   let seq = 0;
   let hiddenOnce = false;
+  let sessionId: string | undefined;
+
+  // A Page View joins a Session only with consent before its first Beacon,
+  // so a row already stored is never linked afterwards (ADR 0006). Withdrawn
+  // consent unlinks it for good.
+  const session = (): string | undefined => {
+    if (!hasConsent()) return undefined;
+    const current = continueSession();
+    return seq === 1 ? current : sessionId;
+  };
 
   const sendState = () => {
     seq += 1;
-    const beacon: BeaconJson = { ...pageView, ...metrics, seq };
+    sessionId = session();
+    const beacon: BeaconJson = {
+      ...pageView,
+      ...(sessionId === undefined ? {} : { sessionId }),
+      ...metrics,
+      seq,
+    };
     sendBeacon(ingestUrl, JSON.stringify(beacon));
   };
 
