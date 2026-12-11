@@ -5,6 +5,7 @@ import { BeaconRoute } from "./beacon-route.ts";
 import { HealthRoutes } from "./health-routes.ts";
 import { PageViewBuffer } from "./page-view-buffer.ts";
 import { SiteCache } from "./site-cache.ts";
+import { Telemetry } from "./telemetry.ts";
 
 /**
  * The ingest HTTP app. Needs an `HttpServer`, a ClickHouse client and a
@@ -16,4 +17,4 @@ export const Ingest = HttpRouter.serve(
     // Logs are per batch and per error, never per Beacon (ADR 0012).
     disableLogger: true,
   },
-).pipe(Layer.provide([PageViewBuffer.layer, SiteCache.layer]));
+).pipe(Layer.provide([PageViewBuffer.layer, SiteCache.layer, Telemetry]));
