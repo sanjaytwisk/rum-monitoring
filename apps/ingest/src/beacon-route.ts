@@ -1,6 +1,6 @@
 import { Beacon } from "@rum/beacon";
 import { matchesHostname } from "@rum/site";
-import { ByteSize, Effect, Option, Schema } from "effect";
+import { ByteSize, Effect, Metric, Option, Schema } from "effect";
 import {
   HttpIncomingMessage,
   HttpRouter,
@@ -13,6 +13,12 @@ import { originHostname } from "./origin-hostname.ts";
 import { PageViewBuffer } from "./page-view-buffer.ts";
 import { pageViewRow } from "./page-view-row.ts";
 import { SiteCache } from "./site-cache.ts";
+
+/** Beacons buffered for writing. */
+export const beaconsAccepted = Metric.counter("ingest_beacons_accepted", {
+  description: "Beacons accepted and buffered for writing",
+  incremental: true,
+});
 
 const decodeBeacon = Schema.decodeUnknownEffect(Schema.fromJsonString(Beacon));
 
@@ -66,6 +72,13 @@ export const BeaconRoute = HttpRouter.add(
     }
 
     yield* buffer.add(pageViewRow(site.id, beacon));
+    yield* Metric.update(beaconsAccepted, 1);
     return HttpServerResponse.empty({ status: 204 });
-  }).pipe(Effect.catchTag("BeaconRejected", respondToRejection)),
+  }).pipe(
+    Effect.catchTag("BeaconRejected", respondToRejection),
+    // Dropped and counted by the buffer; nothing to say beyond the status.
+    Effect.catchTag("BufferFull", () =>
+      Effect.succeed(HttpServerResponse.empty({ status: 503 })),
+    ),
+  ),
 );
