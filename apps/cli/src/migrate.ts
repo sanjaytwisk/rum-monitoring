@@ -18,17 +18,17 @@ const reportApplied = Effect.fn(function* (
   }
 });
 
-export const migrate = Command.make(
-  "migrate",
-  {},
-  Effect.fn(function* () {
-    yield* reportApplied(
-      "ClickHouse",
-      yield* migrateClickHouse.pipe(Effect.provide(ClickHouseLive)),
-    );
-    yield* reportApplied(
-      "Postgres",
-      yield* migratePostgres.pipe(Effect.provide(PostgresLive)),
-    );
-  }),
-).pipe(Command.withDescription("Apply pending database migrations"));
+const migrateBoth = Effect.fn("migrateBoth")(function* () {
+  yield* reportApplied(
+    "ClickHouse",
+    yield* migrateClickHouse.pipe(Effect.provide(ClickHouseLive)),
+  );
+  yield* reportApplied(
+    "Postgres",
+    yield* migratePostgres.pipe(Effect.provide(PostgresLive)),
+  );
+});
+
+export const migrate = Command.make("migrate", {}, migrateBoth).pipe(
+  Command.withDescription("Apply pending database migrations"),
+);
