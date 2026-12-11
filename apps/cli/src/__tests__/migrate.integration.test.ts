@@ -1,5 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
+import { PostgresLive } from "@rum/postgres";
 import {
   clickHouseEnv,
   postgresEnv,
@@ -10,6 +11,7 @@ import type { StartedClickHouseContainer } from "@testcontainers/clickhouse";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { Command } from "effect/cli";
+import { SqlClient } from "effect/sql";
 import { TestConsole } from "effect/testing";
 import { beforeAll } from "vitest";
 import { rum } from "../rum.ts";
@@ -27,6 +29,13 @@ beforeAll(async () => {
   };
 });
 
+const config = () =>
+  ConfigProvider.layer(
+    ConfigProvider.fromEnv({
+      env: { ...clickHouseEnv(clickHouse), ...postgresEnv(postgres) },
+    }),
+  );
+
 /** Runs `rum` with these arguments and returns the lines it printed. */
 const run = (...args: ReadonlyArray<string>) =>
   Command.runWith(rum, { version: "test" })(args).pipe(
@@ -35,11 +44,7 @@ const run = (...args: ReadonlyArray<string>) =>
       Layer.mergeAll(
         NodeServices.layer,
         Layer.fresh(TestConsole.layer), // only this run's lines
-        ConfigProvider.layer(
-          ConfigProvider.fromEnv({
-            env: { ...clickHouseEnv(clickHouse), ...postgresEnv(postgres) },
-          }),
-        ),
+        config(),
       ),
     ),
   );
@@ -58,8 +63,21 @@ const query = (sql: string) =>
     return (await response.text()).trim();
   });
 
-// The cases share one ClickHouse container and run in order, so each one
-// brings the database to the state it needs instead of relying on the other.
+/** A Postgres table's columns, in order. */
+const postgresColumns = (table: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const rows = yield* sql<{ readonly column: string }>`
+    SELECT column_name AS column
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = ${table}
+    ORDER BY ordinal_position
+  `;
+    return rows.map((row) => row.column);
+  }).pipe(Effect.provide(PostgresLive), Effect.provide(config()));
+
+// The cases share one container per database and run in order, so each one
+// brings the databases to the state they need instead of relying on the other.
 describe("rum migrate", () => {
   it.effect("creates every table in empty databases", () =>
     Effect.gen(function* () {
@@ -67,12 +85,28 @@ describe("rum migrate", () => {
         "ClickHouse: applied 0001_page_view",
         "Postgres: applied 0002_user",
         "Postgres: applied 0003_sign_in",
+        "Postgres: applied 0004_site",
       ]);
 
       const table = yield* query("SHOW CREATE TABLE page_view FORMAT TSVRaw");
       assert.include(table, "ENGINE = ReplacingMergeTree(seq)");
       assert.include(table, "ORDER BY (site, start_date, page_view_id)");
       assert.include(table, "TTL toDateTime(start_time) + toIntervalMonth(13)");
+    }),
+  );
+
+  it.effect("creates the Site table in Postgres", () =>
+    Effect.gen(function* () {
+      yield* run("migrate"); // applies anything still pending
+
+      assert.deepStrictEqual(yield* postgresColumns("site"), [
+        "id",
+        "name",
+        "key",
+        "time_zone",
+        "hostname_patterns",
+        "created_at",
+      ]);
     }),
   );
 

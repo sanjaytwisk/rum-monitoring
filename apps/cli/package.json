@@ -15,6 +15,7 @@
     "@rum/access": "workspace:*",
     "@rum/clickhouse": "workspace:*",
     "@rum/postgres": "workspace:*",
+    "@rum/site": "workspace:*",
     "effect": "4.2.0"
   },
   "devDependencies": {

@@ -10,6 +10,10 @@ A self-hosted real user monitoring (RUM) tool. It collects performance data from
 A website being monitored, on one or more hostnames. Its Page Views are collected under its own key and kept separate from every other Site's. It has a time zone, which sets where its days and weeks start for everyone who views it.
 _Avoid_: project, app, domain, property
 
+**Site key**:
+The public, unguessable value a Site's Collector sends with every Beacon to say which Site it belongs to. Ingest accepts a Beacon only for a known Site key, from an `Origin` matching one of that Site's allowed hostname patterns (`shop.com`, or `*.shop.com` for its subdomains).
+_Avoid_: API key, token, site id (the Site's internal id is never sent)
+
 **Collector**:
 The script a Site embeds to observe Page Views and send Beacons.
 _Avoid_: snippet, tag, agent, LUX
