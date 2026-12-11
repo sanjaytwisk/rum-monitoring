@@ -71,7 +71,7 @@ it.effect(
 );
 
 it.effect(
-  "with OTEL_EXPORTER_OTLP_ENDPOINT set, spans and metrics reach the receiver",
+  "with OTEL_EXPORTER_OTLP_ENDPOINT set, spans, metrics and logs reach the receiver",
   () =>
     Effect.gen(function* () {
       exported.length = 0;
@@ -83,6 +83,10 @@ it.effect(
         ),
       );
 
-      assert.includeMembers(exported, ["/v1/traces", "/v1/metrics"]);
+      assert.includeMembers(exported, [
+        "/v1/traces",
+        "/v1/metrics",
+        "/v1/logs",
+      ]);
     }),
 );

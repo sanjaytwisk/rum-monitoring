@@ -94,3 +94,21 @@ it.effect("/metrics times each batch written, and the buffer empties", () =>
 
 const flushCount = "ingest_flush_latency_count";
 const flushSum = "ingest_flush_latency_sum";
+
+it.effect("/metrics shows every series at zero before any Beacon", () =>
+  Effect.gen(function* () {
+    const exposed = yield* metrics;
+    for (const series of [
+      "ingest_beacons_accepted",
+      'ingest_beacons_rejected{reason="too_large"}',
+      'ingest_beacons_rejected{reason="invalid"}',
+      'ingest_beacons_rejected{reason="unknown_site_key"}',
+      'ingest_beacons_rejected{reason="origin_not_allowed"}',
+      "ingest_beacons_dropped",
+      "ingest_buffer_depth",
+      flushCount,
+    ]) {
+      assert.strictEqual(exposed.get(series), 0, series);
+    }
+  }).pipe(Effect.provide(ingest(env))),
+);

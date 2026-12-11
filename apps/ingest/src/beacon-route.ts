@@ -1,6 +1,6 @@
 import { Beacon } from "@rum/beacon";
 import { matchesHostname } from "@rum/site";
-import { ByteSize, Effect, Metric, Option, Schema } from "effect";
+import { ByteSize, Effect, Layer, Metric, Option, Schema } from "effect";
 import {
   HttpIncomingMessage,
   HttpRouter,
@@ -8,7 +8,11 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
-import { BeaconRejected, respondToRejection } from "./beacon-rejected.ts";
+import {
+  BeaconRejected,
+  registerRejectionReasons,
+  respondToRejection,
+} from "./beacon-rejected.ts";
 import { originHostname } from "./origin-hostname.ts";
 import { PageViewBuffer } from "./page-view-buffer.ts";
 import { pageViewRow } from "./page-view-row.ts";
@@ -46,7 +50,7 @@ const readBody = (request: HttpServerRequest.HttpServerRequest) =>
  * Answers `204` once the Beacon is buffered, before it is written, and an
  * empty 4xx for a Beacon it rejects.
  */
-export const BeaconRoute = HttpRouter.add(
+const route = HttpRouter.add(
   "POST",
   "/",
   Effect.gen(function* () {
@@ -80,5 +84,16 @@ export const BeaconRoute = HttpRouter.add(
     Effect.catchTag("BufferFull", () =>
       Effect.succeed(HttpServerResponse.empty({ status: 503 })),
     ),
+  ),
+);
+
+/**
+ * The Beacon endpoint (see `route`), with its counters on `/metrics` from the
+ * start.
+ */
+export const BeaconRoute = Layer.merge(
+  route,
+  Layer.effectDiscard(
+    Effect.andThen(Metric.value(beaconsAccepted), registerRejectionReasons),
   ),
 );
