@@ -1,10 +1,10 @@
 import { guarded } from "./guarded.ts";
 import { continueSession, endSession } from "./session.ts";
 
-let given = false;
+let consentGiven = false;
 
 /** Whether the visitor has consented on this page. */
-export const hasConsent = (): boolean => given;
+export const hasConsent = (): boolean => consentGiven;
 
 /**
  * Tells the Collector whether the visitor consented to being linked into a
@@ -17,7 +17,7 @@ export const hasConsent = (): boolean => given;
 export const consent = guarded((granted: boolean) => {
   // Only a real `true` grants consent, whatever an untyped page passes.
   // oxlint-disable-next-line typescript/no-unnecessary-boolean-literal-compare
-  given = granted === true;
-  if (given) continueSession();
+  consentGiven = granted === true;
+  if (consentGiven) continueSession();
   else endSession();
 });

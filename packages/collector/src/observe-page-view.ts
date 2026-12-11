@@ -63,17 +63,17 @@ export const observePageView = ({
   let sessionId: string | undefined;
 
   // A Page View joins a Session only with consent before its first Beacon,
-  // so a row already stored is never linked afterwards (ADR 0006). Withdrawn
-  // consent unlinks it for good.
-  const session = (): string | undefined => {
+  // so a row already stored is never linked afterwards (ADR 0006), and only
+  // that first Beacon slides the Session's expiry. Withdrawn consent unlinks
+  // the Page View for good.
+  const sessionIdForBeacon = (first: boolean): string | undefined => {
     if (!hasConsent()) return undefined;
-    const current = continueSession();
-    return seq === 1 ? current : sessionId;
+    return first ? continueSession() : sessionId;
   };
 
   const sendState = () => {
     seq += 1;
-    sessionId = session();
+    sessionId = sessionIdForBeacon(seq === 1);
     const beacon: BeaconJson = {
       ...pageView,
       ...(sessionId === undefined ? {} : { sessionId }),
