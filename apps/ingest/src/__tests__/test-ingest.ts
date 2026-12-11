@@ -100,7 +100,7 @@ export const pageView = (pageViewId: string) =>
     const clickhouse = yield* ClickhouseClient.ClickhouseClient;
     return yield* clickhouse`
       SELECT toString(site) AS site, seq, start_time, start_date, hostname,
-             path, navigation_type, lcp, inp, cls, fcp, ttfb
+             path, navigation_type, toString(session_id) AS session_id, lcp, inp, cls, fcp, ttfb
       FROM page_view FINAL
       WHERE page_view_id = ${clickhouse.param("UUID", pageViewId)}
     `;

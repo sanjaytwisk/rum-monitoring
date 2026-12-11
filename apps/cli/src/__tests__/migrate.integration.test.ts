@@ -83,6 +83,7 @@ describe("rum migrate", () => {
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* run("migrate"), [
         "ClickHouse: applied 0001_page_view",
+        "ClickHouse: applied 0002_page_view_session",
         "Postgres: applied 0002_user",
         "Postgres: applied 0003_sign_in",
         "Postgres: applied 0004_site",

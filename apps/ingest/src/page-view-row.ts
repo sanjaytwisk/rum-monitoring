@@ -1,4 +1,4 @@
-import type { Beacon, PageViewId } from "@rum/beacon";
+import type { Beacon, PageViewId, SessionId } from "@rum/beacon";
 import type { SiteId } from "@rum/site";
 import { truncate } from "./truncate.ts";
 
@@ -16,6 +16,7 @@ export interface PageViewRow {
   readonly hostname: string;
   readonly path: string;
   readonly navigation_type: string;
+  readonly session_id: SessionId | null;
   readonly lcp: number | null;
   readonly inp: number | null;
   readonly cls: number | null;
@@ -36,6 +37,7 @@ export const pageViewRow = (site: SiteId, beacon: Beacon): PageViewRow => ({
   hostname: truncate(beacon.hostname, maxHostname),
   path: truncate(beacon.path, maxPath),
   navigation_type: beacon.navigationType,
+  session_id: beacon.sessionId ?? null,
   lcp: beacon.lcp ?? null,
   inp: beacon.inp ?? null,
   cls: beacon.cls ?? null,
