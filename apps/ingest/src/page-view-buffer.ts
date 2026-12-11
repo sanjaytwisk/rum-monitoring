@@ -7,6 +7,7 @@ import {
   Effect,
   Layer,
   Metric,
+  Option,
   Semaphore,
 } from "effect";
 import type { PageViewRow } from "./page-view-row.ts";
@@ -58,14 +59,14 @@ export class PageViewBuffer extends Context.Service<
       const waiting: Array<PageViewRow> = [];
       // Whether the last write succeeded. While ClickHouse fails, only the
       // once-a-second flush retries, rather than every Beacon over a batch.
-      let writing = true;
+      let lastWriteSucceeded = true;
       const oneFlushAtATime = yield* Semaphore.make(1);
       const scope = yield* Effect.scope;
 
-      const written = (count: number) =>
+      const dropWritten = (count: number) =>
         Effect.sync(() => {
           waiting.splice(0, count);
-          writing = true;
+          lastWriteSucceeded = true;
           return waiting.length;
         }).pipe(Effect.flatMap((depth) => Metric.update(bufferDepth, depth)));
 
@@ -74,7 +75,7 @@ export class PageViewBuffer extends Context.Service<
           Effect.timed,
           Effect.flatMap(([took]) =>
             Effect.all([
-              written(rows.length),
+              dropWritten(rows.length),
               Metric.update(flushLatency, took),
               Effect.logInfo("Wrote a batch of Page Views", {
                 rows: rows.length,
@@ -85,7 +86,7 @@ export class PageViewBuffer extends Context.Service<
           Effect.catchCause((cause) =>
             Effect.andThen(
               Effect.sync(() => {
-                writing = false;
+                lastWriteSucceeded = false;
               }),
               Effect.logError("Writing a batch of Page Views failed", {
                 rows: rows.length,
@@ -95,11 +96,16 @@ export class PageViewBuffer extends Context.Service<
           ),
         );
 
-      const flush = Effect.sync(() => waiting.slice()).pipe(
+      const writeWaiting = Effect.sync(() => waiting.slice()).pipe(
         Effect.flatMap((rows) =>
           rows.length === 0 ? Effect.void : write(rows),
         ),
       );
+      // One flush at a time, so no row is ever written twice.
+      const flush = oneFlushAtATime.withPermits(1)(writeWaiting);
+      // For a full batch: skipped while a flush is already running.
+      const flushUnlessRunning =
+        oneFlushAtATime.withPermitsIfAvailable(1)(writeWaiting);
 
       // Every series shows on `/metrics` from the start, not from its first event.
       yield* Effect.all([
@@ -109,33 +115,34 @@ export class PageViewBuffer extends Context.Service<
       ]);
 
       yield* flush.pipe(
-        oneFlushAtATime.withPermits(1),
         Effect.delay("1 second"),
         Effect.forever,
         Effect.forkScoped,
       );
       // Graceful shutdown writes whatever is still waiting (ADR 0003).
-      yield* Effect.addFinalizer(() => oneFlushAtATime.withPermits(1)(flush));
+      yield* Effect.addFinalizer(() => flush);
 
       const add = (row: PageViewRow) =>
         Effect.sync(() =>
-          waiting.length >= cap ? undefined : waiting.push(row),
+          waiting.length >= cap
+            ? Option.none<number>()
+            : Option.some(waiting.push(row)),
         ).pipe(
-          Effect.flatMap((depth) =>
-            depth === undefined
-              ? Effect.andThen(
+          Effect.flatMap(
+            Option.match({
+              onNone: () =>
+                Effect.andThen(
                   Metric.update(beaconsDropped, 1),
                   Effect.fail(new BufferFull()),
-                )
-              : Effect.andThen(
+                ),
+              onSome: (depth) =>
+                Effect.andThen(
                   Metric.update(bufferDepth, depth),
-                  depth >= flushRows && writing
-                    ? Effect.forkIn(
-                        oneFlushAtATime.withPermitsIfAvailable(1)(flush),
-                        scope,
-                      )
+                  depth >= flushRows && lastWriteSucceeded
+                    ? Effect.forkIn(flushUnlessRunning, scope)
                     : Effect.void,
                 ),
+            }),
           ),
           Effect.asVoid,
         );
