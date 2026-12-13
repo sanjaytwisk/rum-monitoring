@@ -9,10 +9,18 @@ import {
   startClickHouse,
   startPostgres,
 } from "@rum/test-databases";
-import { ConfigProvider, Effect, Layer, Metric, Schedule } from "effect";
+import {
+  ConfigProvider,
+  Effect,
+  Layer,
+  Metric,
+  Option,
+  Schedule,
+} from "effect";
 import { HttpBody, HttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 import { beaconsRejected, type RejectionReason } from "../beacon-rejected.ts";
+import { GeoIp } from "../geo-ip.ts";
 import { Ingest } from "../ingest.ts";
 
 const config = (env: Record<string, string>) =>
@@ -42,12 +50,32 @@ export const startDatabases = async () => {
   };
 };
 
+/** Visitor IPs from the documentation ranges, one per country GeoIP knows. */
+export const testCountries = {
+  netherlands: "203.0.113.7",
+  germany: "198.51.100.23",
+} as const;
+
+const countryByIp: ReadonlyMap<string, string> = new Map([
+  [testCountries.netherlands, "NL"],
+  [testCountries.germany, "DE"],
+]);
+
+/** GeoIP that knows only `testCountries`, standing in for the database file. */
+const GeoIpTest = Layer.succeed(
+  GeoIp,
+  GeoIp.of({
+    country: (ip) => Option.fromNullishOr(countryByIp.get(ip)),
+  }),
+);
+
 /**
- * Ingest on a random port with real ClickHouse and Postgres and the test's
- * Clock. Both database clients stay available to the test.
+ * Ingest on a random port with real ClickHouse and Postgres, the test's Clock
+ * and `GeoIpTest`. Both database clients stay available to the test.
  */
 export const ingest = (env: Record<string, string>) =>
   Ingest.pipe(
+    Layer.provide(GeoIpTest),
     Layer.provideMerge(NodeHttpServer.layerTest),
     Layer.provideMerge(Layer.mergeAll(ClickHouseLive, PostgresLive)),
     Layer.provide(config(env)),
@@ -60,18 +88,34 @@ export const postgres = (env: Record<string, string>) =>
 /** The Origin a browser on `www.example.com` sends. */
 export const exampleOrigin = "https://www.example.com";
 
-/** POSTs a raw body as the Collector does, and returns the status. */
-export const sendText = (body: string, origin: string | undefined) =>
+/** Chrome on a Mac, the visitor every Beacon comes from unless a test says. */
+export const chromeOnMac =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+/**
+ * POSTs a raw body as the Collector does in Chrome, with any other request
+ * headers, and returns the status.
+ */
+export const sendText = (
+  body: string,
+  origin: string | undefined,
+  headers: Record<string, string> = {},
+) =>
   HttpClient.post("/", {
     body: HttpBody.text(body, "text/plain"),
-    headers: origin === undefined ? {} : { origin },
+    headers: {
+      "user-agent": chromeOnMac,
+      ...headers,
+      ...(origin === undefined ? {} : { origin }),
+    },
   }).pipe(Effect.map((response) => response.status));
 
 /** POSTs a Beacon as JSON, and returns the status. */
 export const send = (
   beacon: unknown,
   origin: string | undefined = exampleOrigin,
-) => sendText(JSON.stringify(beacon), origin);
+  headers: Record<string, string> = {},
+) => sendText(JSON.stringify(beacon), origin, headers);
 
 export type BeaconJson = typeof Beacon.Encoded;
 
@@ -102,6 +146,16 @@ export const pageView = (pageViewId: string) =>
       SELECT toString(site) AS site, seq, start_time, start_date, hostname,
              path, navigation_type, lcp, inp, cls, fcp, ttfb
       FROM page_view FINAL
+      WHERE page_view_id = ${clickhouse.param("UUID", pageViewId)}
+    `;
+  });
+
+/** Every stored column of the Page View's rows, read with FINAL. */
+export const storedPageView = (pageViewId: string) =>
+  Effect.gen(function* () {
+    const clickhouse = yield* ClickhouseClient.ClickhouseClient;
+    return yield* clickhouse`
+      SELECT * FROM page_view FINAL
       WHERE page_view_id = ${clickhouse.param("UUID", pageViewId)}
     `;
   });
