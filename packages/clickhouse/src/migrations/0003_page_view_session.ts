@@ -8,6 +8,6 @@ export const pageViewSession = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`
     ALTER TABLE page_view
-    ADD COLUMN session_id Nullable(UUID) AFTER navigation_type
+    ADD COLUMN session_id Nullable(UUID) AFTER country
   `;
 }).pipe(Effect.provideService(ClickhouseClient.ClientMethod, "command"));

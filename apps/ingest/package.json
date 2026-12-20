@@ -15,7 +15,10 @@
     "@rum/clickhouse": "workspace:*",
     "@rum/postgres": "workspace:*",
     "@rum/site": "workspace:*",
-    "effect": "4.2.0"
+    "bowser": "2.15.1",
+    "effect": "4.2.0",
+    "isbot": "5.2.5",
+    "mmdb-lib": "3.0.5"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.0",

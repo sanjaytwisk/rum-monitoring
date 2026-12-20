@@ -8,11 +8,16 @@ const byKey = (sites: ReadonlyArray<Site>): ReadonlyMap<string, Site> =>
  * Every Site, by Site key, held in memory so that Postgres is never on the
  * Beacon hot path (ADR 0002). Loaded before ingest starts serving, then
  * reloaded every `INGEST_SITE_REFRESH` (30 seconds by default), so a new Site
- * is accepted without a restart. A failed reload keeps the Sites it had.
+ * is accepted without a restart. A failed reload keeps the Sites it had, and
+ * leaves the cache stale until a reload succeeds.
  */
 export class SiteCache extends Context.Service<
   SiteCache,
-  { readonly find: (key: string) => Effect.Effect<Option.Option<Site>> }
+  {
+    readonly find: (key: string) => Effect.Effect<Option.Option<Site>>;
+    /** Whether the most recent load from Postgres succeeded. */
+    readonly isFresh: Effect.Effect<boolean>;
+  }
 >()("@rum/ingest/SiteCache") {
   static readonly layer = Layer.effect(
     SiteCache,
@@ -21,11 +26,16 @@ export class SiteCache extends Context.Service<
         Config.withDefault("30 seconds"),
       );
       const sites = yield* Ref.make(byKey(yield* listSites));
+      const fresh = yield* Ref.make(true);
 
       yield* listSites.pipe(
-        Effect.flatMap((fresh) => Ref.set(sites, byKey(fresh))),
+        Effect.flatMap((loaded) => Ref.set(sites, byKey(loaded))),
+        Effect.andThen(Ref.set(fresh, true)),
         Effect.catchCause((cause) =>
-          Effect.logError("Refreshing the Site cache failed", { cause }),
+          Effect.andThen(
+            Ref.set(fresh, false),
+            Effect.logError("Refreshing the Site cache failed", { cause }),
+          ),
         ),
         Effect.delay(interval),
         Effect.forever,
@@ -37,6 +47,7 @@ export class SiteCache extends Context.Service<
           Ref.get(sites).pipe(
             Effect.map((current) => Option.fromNullishOr(current.get(key))),
           ),
+        isFresh: Ref.get(fresh),
       });
     }),
   );
