@@ -7,12 +7,18 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "vitest run"
   },
   "dependencies": {
     "effect": "4.2.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.11"
+    "@effect/platform-node": "4.2.0",
+    "@effect/vitest": "4.2.0",
+    "@rum/postgres": "workspace:*",
+    "@rum/test-databases": "workspace:*",
+    "@types/node": "26.6.11",
+    "vitest": "5.1.2"
   }
 }

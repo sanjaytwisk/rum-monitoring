@@ -1,9 +1,12 @@
 import tokens from "@rum/ui/tokens.css?url";
-import { createRootRoute, redirect } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import { createRootRouteWithContext, redirect } from "@tanstack/react-router";
 import { RootDocument } from "../root-document/index.ts";
 import { signedInUserFn } from "../sign-in/index.ts";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{
+  readonly queryClient: QueryClient;
+}>()({
   // Every page but sign-in needs a signed-in User, including pages that don't
   // exist, so a signed-out visitor learns nothing about the dashboard.
   beforeLoad: async ({ location }) => {

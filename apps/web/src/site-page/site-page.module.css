@@ -1,0 +1,14 @@
+.page {
+  padding-top: var(--space-6);
+}
+
+.name {
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-size-title);
+}
+
+.chartTitle {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-strong);
+}

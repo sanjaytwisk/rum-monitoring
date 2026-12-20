@@ -1,4 +1,4 @@
-.home {
+.layout {
   padding: var(--space-6) var(--space-8);
 }
 
@@ -13,6 +13,11 @@
 .title {
   margin: 0;
   font-size: var(--font-size-title);
+}
+
+.home {
+  color: inherit;
+  text-decoration: none;
 }
 
 .user {
