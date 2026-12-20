@@ -1,8 +1,13 @@
-import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
+import {
+  NodeHttpServer,
+  NodeRuntime,
+  NodeServices,
+} from "@effect/platform-node";
 import { ClickHouseLive } from "@rum/clickhouse";
 import { PostgresLive } from "@rum/postgres";
 import { Cause, Config, Effect, Layer, Logger } from "effect";
 import { createServer } from "node:http";
+import { GeoIp } from "./geo-ip.ts";
 import { Ingest } from "./ingest.ts";
 
 const HttpServerLive = NodeHttpServer.layerConfig(createServer, {
@@ -12,7 +17,12 @@ const HttpServerLive = NodeHttpServer.layerConfig(createServer, {
 // Every value is read through `Config`, so a missing one stops ingest before
 // it serves, with a log line naming it.
 Ingest.pipe(
-  Layer.provide([HttpServerLive, ClickHouseLive, PostgresLive]),
+  Layer.provide([
+    HttpServerLive,
+    ClickHouseLive,
+    PostgresLive,
+    GeoIp.layer.pipe(Layer.provide(NodeServices.layer)),
+  ]),
   Layer.launch,
   Effect.tapCause((cause) =>
     Cause.hasInterruptsOnly(cause)

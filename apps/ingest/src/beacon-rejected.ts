@@ -7,6 +7,7 @@ const rejectionReasons = [
   "invalid",
   "unknown_site_key",
   "origin_not_allowed",
+  "bot",
 ] as const;
 
 /** Why ingest turned a Beacon away. */
@@ -28,6 +29,8 @@ const statusByReason: Record<RejectionReason, number> = {
   invalid: 400,
   unknown_site_key: 403,
   origin_not_allowed: 403,
+  // Answered like any Beacon, so a bot sees nothing different.
+  bot: 204,
 };
 
 /** Shows every reason on `/metrics` from the start, not from its first Beacon. */
@@ -37,7 +40,7 @@ export const registerRejectionReasons = Effect.forEach(
   { discard: true },
 );
 
-/** Counts the rejection and answers it with an empty 4xx. */
+/** Counts the rejection and answers it with an empty response. */
 export const respondToRejection = ({ reason }: BeaconRejected) =>
   Metric.update(Metric.withAttributes(beaconsRejected, { reason }), 1).pipe(
     Effect.as(HttpServerResponse.empty({ status: statusByReason[reason] })),

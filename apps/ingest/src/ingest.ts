@@ -8,8 +8,8 @@ import { SiteCache } from "./site-cache.ts";
 import { Telemetry } from "./telemetry.ts";
 
 /**
- * The ingest HTTP app. Needs an `HttpServer`, a ClickHouse client and a
- * Postgres client.
+ * The ingest HTTP app. Needs an `HttpServer`, a ClickHouse client, a
+ * Postgres client and `GeoIp`.
  */
 export const Ingest = HttpRouter.serve(
   Layer.mergeAll(BeaconRoute, HealthRoutes, PrometheusMetrics.layerHttp()),
