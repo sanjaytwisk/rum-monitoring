@@ -7,12 +7,11 @@ import {
   onTTFB,
   type MetricType,
 } from "web-vitals";
-import { hasConsent } from "./consent.ts";
+import { sessionWithConsent } from "./consent.ts";
 import { guarded } from "./guarded.ts";
 import { navigationType } from "./navigation-type.ts";
 import { randomId } from "./random-id.ts";
 import { sendBeacon } from "./send-beacon.ts";
-import { continueSession } from "./session.ts";
 
 type BeaconJson = typeof Beacon.Encoded;
 type MetricKey = "lcp" | "inp" | "cls" | "fcp" | "ttfb";
@@ -62,13 +61,14 @@ export const observePageView = ({
   let hiddenOnce = false;
   let sessionId: string | undefined;
 
-  // A Page View joins a Session only with consent before its first Beacon,
-  // so a row already stored is never linked afterwards (ADR 0006), and only
-  // that first Beacon slides the Session's expiry. Withdrawn consent unlinks
-  // the Page View for good.
+  // A Page View joins the Session that consent chose only if consent came
+  // before its first Beacon, so a row already stored is never linked
+  // afterwards (ADR 0006). Sending leaves the cookie alone: consent slid its
+  // expiry once for this Page View. Withdrawn consent unlinks it for good.
   const sessionIdForBeacon = (first: boolean): string | undefined => {
-    if (!hasConsent()) return undefined;
-    return first ? continueSession() : sessionId;
+    const consented = sessionWithConsent();
+    if (consented === undefined) return undefined;
+    return first ? consented : sessionId;
   };
 
   const sendState = () => {

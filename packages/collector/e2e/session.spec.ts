@@ -137,6 +137,48 @@ test("each Page View slides the Session's 30-minute expiry", async ({
   expect(slid?.expires).toBeGreaterThan(first?.expires ?? Infinity);
 });
 
+test("a Page View's first Beacon leaves the Session's expiry alone", async ({
+  page,
+  ingest,
+  startSite,
+}) => {
+  const origin = await startSite(ingest.url);
+  const seen = new Set<unknown>();
+  await page.goto(`${origin}/`);
+  await waitForPaint(page);
+  await setConsent(page, true);
+  const atConsent = await sessionCookie(page);
+
+  await page.waitForTimeout(1_500);
+  await setVisibility(page, "hidden");
+  const beacon = await newPageViewBeacon(ingest.beacons, seen);
+
+  expect(beacon["sessionId"]).toBe(atConsent?.value);
+  expect((await sessionCookie(page))?.expires).toBe(atConsent?.expires);
+});
+
+test("a Page View kept open past the Session's expiry stays in the Session it joined", async ({
+  page,
+  ingest,
+  startSite,
+}) => {
+  const origin = await startSite(ingest.url);
+  const first = await viewPage(page, `${origin}/`, ingest.beacons, true);
+  const seen = new Set(ingest.beacons.map((each) => each.body?.["pageViewId"]));
+  await page.goto(`${origin}/next`);
+  await waitForPaint(page);
+  await setConsent(page, true);
+  // Stands in for reading the page for over 30 minutes: by then the browser
+  // has dropped the cookie, as its Max-Age says.
+  await page.context().clearCookies({ name: "_rum_s" });
+
+  await setVisibility(page, "hidden");
+  const long = await newPageViewBeacon(ingest.beacons, seen);
+
+  expect(long["sessionId"]).toBe(first["sessionId"]);
+  expect(await sessionCookie(page)).toBeUndefined();
+});
+
 test("a Page View after 30 minutes of inactivity starts a new Session", async ({
   page,
   ingest,
