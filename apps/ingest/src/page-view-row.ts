@@ -1,4 +1,4 @@
-import type { Beacon, PageViewId } from "@rum/beacon";
+import type { Beacon, PageViewId, SessionId } from "@rum/beacon";
 import type { SiteId } from "@rum/site";
 import { Option } from "effect";
 import { pagePath } from "./page-path.ts";
@@ -21,6 +21,7 @@ export interface PageViewRow {
   readonly os: string;
   readonly device_type: string;
   readonly country: string;
+  readonly session_id: SessionId | null;
   readonly lcp: number | null;
   readonly inp: number | null;
   readonly cls: number | null;
@@ -62,6 +63,7 @@ export const pageViewRow = (
   os: visitor.os,
   device_type: visitor.deviceType,
   country: Option.getOrElse(visitor.country, () => ""),
+  session_id: beacon.sessionId ?? null,
   lcp: beacon.lcp ?? null,
   inp: beacon.inp ?? null,
   cls: beacon.cls ?? null,

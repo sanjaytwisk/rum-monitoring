@@ -58,6 +58,7 @@ it.effect(
           hostname: "www.example.com",
           path: "/products/42",
           navigation_type: "navigate",
+          session_id: null,
           lcp: 1500,
           inp: 96,
           cls: 0.1,
@@ -66,6 +67,19 @@ it.effect(
         },
       ]);
     }).pipe(Effect.provide(ingest(env))),
+);
+
+it.effect("stores the Session id a Beacon carries on its Page View", () =>
+  Effect.gen(function* () {
+    const id = crypto.randomUUID();
+    const sessionId = crypto.randomUUID();
+
+    assert.strictEqual(yield* send(beacon(id, 1, { sessionId })), 204);
+    yield* TestClock.adjust("1 second");
+
+    const [row] = yield* eventually(pageView(id), (found) => found.length > 0);
+    assert.strictEqual(row?.["session_id"], sessionId);
+  }).pipe(Effect.provide(ingest(env))),
 );
 
 it.effect(

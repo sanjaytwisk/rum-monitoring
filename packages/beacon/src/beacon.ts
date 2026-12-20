@@ -7,6 +7,16 @@ export const PageViewId = Schema.String.pipe(
 );
 export type PageViewId = typeof PageViewId.Type;
 
+/**
+ * The Session a Page View belongs to: the random id in the Collector's
+ * `_rum_s` cookie, which exists only after `consent(true)` (ADR 0006).
+ */
+export const SessionId = Schema.String.pipe(
+  Schema.check(Schema.isUUID()),
+  Schema.brand("SessionId"),
+);
+export type SessionId = typeof SessionId.Type;
+
 const NonNegative = Schema.Finite.pipe(
   Schema.check(Schema.isGreaterThanOrEqualTo(0)),
 );
@@ -32,6 +42,8 @@ export const Beacon = Schema.Struct({
   path: Schema.String,
   /** How the page was loaded. */
   navigationType: Schema.Literals(["navigate", "reload", "back_forward"]),
+  /** Only when the visitor consented before the Page View's first Beacon. */
+  sessionId: Schema.optionalKey(SessionId),
   /** Largest Contentful Paint, ms. */
   lcp: Schema.optionalKey(NonNegative),
   /** Interaction to Next Paint, ms. */

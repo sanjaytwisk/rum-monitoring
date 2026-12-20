@@ -1,9 +1,9 @@
 /**
- * A random version 4 UUID for a new Page View. Built from
+ * A random version 4 UUID, for a new Page View or Session. Built from
  * `crypto.getRandomValues` because `crypto.randomUUID` only exists in secure
  * contexts.
  */
-export const newPageViewId = (): string => {
+export const randomId = (): string => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   // Version 4 and the RFC 9562 variant (RFC 9562 §5.4).
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
