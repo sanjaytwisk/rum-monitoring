@@ -1,0 +1,26 @@
+{
+  "name": "@rum/query",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "oxlint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/sql-clickhouse": "4.2.0",
+    "@rum/site": "workspace:*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@effect/vitest": "4.2.0",
+    "@rum/clickhouse": "workspace:*",
+    "@rum/test-databases": "workspace:*",
+    "@types/node": "26.6.11",
+    "vitest": "5.1.2"
+  }
+}
