@@ -31,6 +31,9 @@
   --space-8: 2rem;
 
   --radius: 0.375rem;
+
+  /* Every Chart and its skeleton take this height, so nothing shifts. */
+  --chart-height: 20rem;
 }
 
 body {
