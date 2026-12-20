@@ -1,0 +1,5 @@
+.skeleton {
+  height: var(--chart-height);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
