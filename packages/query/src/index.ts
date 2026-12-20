@@ -6,4 +6,5 @@ export {
   Statistic,
   TimeseriesView,
 } from "./chart-definition.ts";
-export { TimeseriesPoint, runChart } from "./run-chart.ts";
+export { runChart } from "./run-chart.ts";
+export { TimeseriesPoint } from "./timeseries-point.ts";
