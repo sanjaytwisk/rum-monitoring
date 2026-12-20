@@ -7,4 +7,5 @@ import { CanvasRenderer } from "echarts/renderers";
 // imports this file when it first draws, so no page's first load carries it.
 use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
-export { init };
+/** Starts an ECharts instance drawing into this element. */
+export const initChart = (element: HTMLElement) => init(element);

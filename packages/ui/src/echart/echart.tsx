@@ -41,7 +41,7 @@ const tokenColor = (element: HTMLElement, token: string): string => {
   return color;
 };
 
-const option = (
+const chartOption = (
   element: HTMLElement,
   { series, yAxis }: EChartProps,
 ): Option => {
@@ -73,12 +73,12 @@ const option = (
       axisLabel: { color: text, formatter: `{value} ${yAxis.unit}` },
       splitLine: { lineStyle: { color: border } },
     },
-    series: series.map((one) => ({
+    series: series.map(({ name, points }) => ({
       type: "line",
-      name: one.name,
+      name,
       color: accent,
       showSymbol: true,
-      data: one.points.map((point) => ({
+      data: points.map((point) => ({
         value: [point.time, point.value],
         detail: point.detail,
       })),
@@ -110,9 +110,9 @@ export function EChart(props: EChartProps) {
     let created: ECharts | undefined;
     const observer = new ResizeObserver(() => created?.resize());
     let unmounted = false;
-    void import("./echarts.ts").then(({ init }) => {
+    void import("./init-chart.ts").then(({ initChart }) => {
       if (unmounted) return;
-      created = init(element);
+      created = initChart(element);
       created.on("finished", () => setDrawn(true));
       observer.observe(element);
       setChart(created);
@@ -127,7 +127,7 @@ export function EChart(props: EChartProps) {
   useEffect(() => {
     const element = ref.current;
     if (chart !== undefined && element !== null) {
-      chart.setOption(option(element, props), { notMerge: true });
+      chart.setOption(chartOption(element, props), { notMerge: true });
     }
   }, [chart, props]);
 
