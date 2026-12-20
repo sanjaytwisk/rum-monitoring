@@ -36,7 +36,8 @@ export const runChart = Effect.fn("runChart")(function* (
   const startOf = sql.literal(startOfInterval[compiled.interval]);
   const timeZone = sql.param("String", compiled.timeZone);
   // start_date repeats the start_time range so the sort key prunes granules
-  // (bench/storage-spike). Intervals start in the Site's time zone.
+  // (bench/storage-spike). Intervals start in the Site's time zone. Filters on
+  // columns outside the sort key stay after FINAL, whatever the server default.
   const rows = yield* sql`
     SELECT
         toUnixTimestamp64Milli(toDateTime64(${startOf}(start_time, ${timeZone}), 3)) AS intervalStart,
@@ -51,6 +52,6 @@ export const runChart = Effect.fn("runChart")(function* (
       AND ${metric} IS NOT NULL
     GROUP BY intervalStart
     ORDER BY intervalStart
-  `;
+  `.pipe(sql.withClickhouseSettings({ optimize_move_to_prewhere_if_final: 0 }));
   return yield* decodePoints(rows);
 });
