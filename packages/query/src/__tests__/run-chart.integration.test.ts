@@ -267,4 +267,44 @@ layer(TestClickHouse, { timeout: "2 minutes" })("runChart", (it) => {
       assert.deepStrictEqual(yield* run(site, lcpChart(7)), []);
     }),
   );
+
+  it.effect(
+    "starts the Period at the start of an Interval, so it holds whole Intervals and today",
+    () =>
+      Effect.gen(function* () {
+        const utc = newSite();
+        // Amsterdam is UTC+1 in December, so its days start at 23:00 UTC.
+        const amsterdam = newSite("Europe/Amsterdam");
+        const seeded = [
+          { at: "2026-12-03T22:30:00Z", lcp: 1_000 },
+          { at: "2026-12-03T23:30:00Z", lcp: 1_000 },
+          { at: "2026-12-04T00:30:00Z", lcp: 1_000 },
+          { at: "2026-12-08T12:30:00Z", lcp: 1_000 },
+          { at: "2026-12-08T13:15:00Z", lcp: 1_000 },
+        ];
+        yield* seed(utc.id, seeded);
+        yield* seed(amsterdam.id, seeded);
+        const starts = (
+          site: ReturnType<typeof newSite>,
+          chart: ChartDefinition,
+        ) =>
+          run(site, chart).pipe(
+            Effect.map((points) => points.map((point) => point.intervalStart)),
+          );
+
+        // The last 7 days at noon on the 10th: the 4th to the 10th.
+        assert.deepStrictEqual(yield* starts(utc, lcpChart(7)), [
+          "2026-12-04T00:00:00.000Z",
+          "2026-12-08T00:00:00.000Z",
+        ]);
+        assert.deepStrictEqual(yield* starts(amsterdam, lcpChart(7)), [
+          "2026-12-03T23:00:00.000Z",
+          "2026-12-07T23:00:00.000Z",
+        ]);
+        // The last 2 days at noon: 48 hours, the first starting at 13:00.
+        assert.deepStrictEqual(yield* starts(utc, lcpChart(2)), [
+          "2026-12-08T13:00:00.000Z",
+        ]);
+      }),
+  );
 });
