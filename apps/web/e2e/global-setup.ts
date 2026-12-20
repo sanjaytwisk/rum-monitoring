@@ -1,13 +1,23 @@
 import { NodeServices } from "@effect/platform-node";
+import { ClickhouseClient } from "@effect/sql-clickhouse";
 import { createUser } from "@rum/access";
-import { PostgresLive, migrate } from "@rum/postgres";
-import { postgresEnv, startPostgres } from "@rum/test-databases";
+import { ClickHouseLive, migrate as migrateClickHouse } from "@rum/clickhouse";
+import { PostgresLive, migrate as migratePostgres } from "@rum/postgres";
+import { createSite } from "@rum/site";
+import {
+  clickHouseEnv,
+  postgresEnv,
+  startClickHouse,
+  startPostgres,
+} from "@rum/test-databases";
 import { ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { admin } from "./admin.ts";
+import { clickHouseContainerEnv, site } from "./site.ts";
 
 const appDirectory = fileURLToPath(new URL("..", import.meta.url));
 
@@ -39,32 +49,64 @@ const waitUntilUp = async (url: string) => {
   throw new Error(`${url} did not start`);
 };
 
+const hour = 3_600_000;
+
+/** Hard Navigations of one Site over the last three days, a few per hour. */
+const pageViews = (siteId: string, now: number) =>
+  Array.from({ length: 72 * 3 }, (_, index) => ({
+    site: siteId,
+    page_view_id: randomUUID(),
+    seq: 1,
+    start_time: String((now - (index / 3) * hour - 60_000) / 1000),
+    hostname: "shop.example.com",
+    path: "/",
+    navigation_type: "navigate",
+    lcp: 1_200 + (index % 7) * 150,
+  }));
+
 /**
- * Starts a throwaway Postgres with the first Admin in it, then the dashboard
- * against it on a free port. The specs read the dashboard's URL from
+ * Starts a throwaway Postgres with the first Admin and a Site in it, and a
+ * throwaway ClickHouse with that Site's Page Views, then the dashboard
+ * against both on a free port. The specs read the dashboard's URL from
  * `WEB_URL`, which the workers inherit.
  */
 // oxlint-disable-next-line import/no-default-export -- Playwright requires it
 export default async function globalSetup() {
-  const postgres = await startPostgres();
-  const env = postgresEnv(postgres);
+  const [postgres, clickHouse] = await Promise.all([
+    startPostgres(),
+    startClickHouse(),
+  ]);
+  const env = { ...postgresEnv(postgres), ...clickHouseEnv(clickHouse) };
   await Effect.runPromise(
     Effect.gen(function* () {
-      yield* migrate;
+      yield* migratePostgres;
+      yield* migrateClickHouse.pipe(Effect.provide(ClickHouseLive));
       yield* createUser({
         email: admin.email,
         password: Redacted.make(admin.password),
         role: "admin",
       });
+      const created = yield* createSite({
+        name: site.name,
+        hostnamePatterns: ["shop.example.com"],
+      });
+      const clickhouse = yield* ClickhouseClient.ClickhouseClient;
+      yield* clickhouse.insertQuery({
+        table: "page_view",
+        values: pageViews(created.id, Date.now()),
+      });
     }).pipe(
       Effect.provide([
-        PostgresLive.pipe(
+        // Postgres last, so it is the generic SqlClient; ClickHouse is
+        // reached through ClickhouseClient, or provided on its own.
+        Layer.mergeAll(ClickHouseLive, PostgresLive).pipe(
           Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
         ),
         NodeServices.layer,
       ]),
     ),
   );
+  process.env[clickHouseContainerEnv] = clickHouse.getId();
 
   const port = await freePort();
   const web = spawn(
@@ -86,6 +128,6 @@ export default async function globalSetup() {
 
   return async () => {
     web.kill();
-    await postgres.stop();
+    await Promise.all([postgres.stop(), clickHouse.stop()]);
   };
 }
