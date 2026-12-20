@@ -3,6 +3,7 @@ import type { SiteId } from "@rum/site";
 import { EChart } from "@rum/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { chartQuery } from "../chart-query.ts";
+import { metricUnit } from "../metric-unit.ts";
 
 export interface ChartViewProps {
   readonly siteId: SiteId;
@@ -22,7 +23,7 @@ export function ChartView({ siteId, chart, label }: ChartViewProps) {
   return (
     <EChart
       label={label}
-      yAxis={{ unit: chart.metric === "cls" ? "" : "ms" }}
+      yAxis={{ unit: metricUnit[chart.metric] }}
       series={[
         {
           name: chart.statistic,
